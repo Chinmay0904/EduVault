@@ -9,7 +9,7 @@ registry and run quizzes. Students sign in, update their profile, take a quiz
 and read their result. The server is plain Java: Spring MVC controllers, service
 classes, JDBC data access objects and Flyway SQL. There is no ORM.
 
-## The Java part
+## Java architecture
 
 | Layer | Java classes | What it does |
 | --- | --- | --- |
@@ -165,7 +165,3 @@ The benchmark seeds 5,000 records. Median times on a local PostgreSQL 16:
 ```bash
 ./mvnw test -Pperf -Dtest=StudentSearchBenchmarkTest
 ```
-
-## License
-
-No license yet. Add one before you publish the code.

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quiz result')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('results')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Quiz result', ${attempt.quizTitle})}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a th:href="@{/student/results}">My results</a>
+                    <span aria-hidden="true">/</span>
+                    <span th:text="${attempt.quizTitle}">Quiz</span>
+                </nav>
+            </div>
+
+            <section class="profile-card">
+                <div class="profile-card__identity">
+                    <span class="avatar avatar--lg" th:text="${#strings.substring(attempt.quizTitle, 0, 1)}">Q</span>
+                    <div>
+                        <h2 th:text="${attempt.quizTitle}">Quiz</h2>
+                        <p class="profile-card__meta">
+                            <span th:text="'Submitted ' + ${#temporals.format(attempt.submittedAt, 'dd MMM yyyy, HH:mm')}">Submitted</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="'Pass mark ' + ${attempt.passingScore} + '/' + ${attempt.maxScore}">Pass mark</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="profile-card__actions" th:if="${released}">
+                    <span class="status-pill" th:classappend="${attempt.statusCssClass}"
+                          th:text="${attempt.statusLabel}">Passed</span>
+                    <span class="code-chip" th:text="${attempt.score + '/' + attempt.maxScore + ' (' + attempt.percentage + '%)'}">0/0</span>
+                </div>
+            </section>
+
+            <section class="card-panel" th:unless="${released}" aria-labelledby="pendingHeading">
+                <h2 id="pendingHeading">Results pending release</h2>
+                <p>Your teacher has not released the score or answer feedback for this quiz yet.</p>
+                <p class="text-muted-sm">Submitted at
+                    <span th:text="${#temporals.format(attempt.submittedAt, 'dd MMM yyyy, HH:mm')}">time</span>.
+                </p>
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/student/results}">Back to results</a>
+            </section>
+
+            <section class="stat-grid stat-grid--compact" th:if="${released}" aria-label="Score summary">
+                <article class="stat-card">
+                    <span class="stat-label">Score</span>
+                    <p class="stat-value" th:text="${attempt.score + '/' + attempt.maxScore}">0/0</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Percentage</span>
+                    <p class="stat-value" th:text="${attempt.percentage + '%'}">0%</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Result</span>
+                    <p class="stat-value" th:text="${attempt.statusLabel}">Passed</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Pass mark</span>
+                    <p class="stat-value" th:text="${attempt.passingScore}">0</p>
+                </article>
+            </section>
+
+            <section class="card-panel" th:if="${released}" aria-labelledby="feedbackHeading">
+                <header class="card-panel__head">
+                    <div>
+                        <h2 id="feedbackHeading">Question feedback</h2>
+                        <p>Your answer compared with the correct answer</p>
+                    </div>
+                </header>
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Question</th>
+                            <th scope="col">Your answer</th>
+                            <th scope="col">Correct answer</th>
+                            <th scope="col">Marks</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="answer : ${answers}">
+                            <td th:text="${answer.position}">1</td>
+                            <td th:text="${answer.prompt}">Question</td>
+                            <td>
+                                <span th:text="${answer.selectedOption != null ? answer.selectedOption + '. ' + answer.optionText(answer.selectedOption) : 'No answer'}">—</span>
+                                <span class="status-pill" th:classappend="${answer.correct ? 'status-active' : 'status-suspended'}"
+                                      th:text="${answer.correct ? 'Correct' : 'Wrong'}">Wrong</span>
+                            </td>
+                            <td th:text="${answer.correctOption + '. ' + answer.optionText(answer.correctOption)}">A</td>
+                            <td th:text="${answer.marksAwarded + '/' + answer.marks}">0/1</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="filter-actions">
+                <a class="btn btn-outline-secondary btn-sm" th:href="@{/student/results}">Back to results</a>
+                <a class="btn btn-primary btn-sm" th:href="@{/student/quizzes}">Available quizzes</a>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

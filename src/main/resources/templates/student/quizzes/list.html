@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Available quizzes')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Available quizzes', 'Published assessments open to you')}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <div>
+                    <h2>Quizzes</h2>
+                    <p>Read the instructions and start within the time limit. One attempt per quiz.</p>
+                </div>
+                <div class="page-heading__actions">
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/student/results}">My results</a>
+                </div>
+            </div>
+
+            <div class="quiz-grid" th:if="${!quizzes.isEmpty()}">
+                <article class="quiz-card" th:each="quiz : ${quizzes}" th:with="attempt=${attemptByQuiz.get(quiz.id)}">
+                    <div class="quiz-card__head">
+                        <span class="status-pill"
+                              th:classappend="${attempt != null && attempt.submittedAt != null ? 'status-graduated' : 'status-active'}"
+                              th:text="${attempt != null && attempt.submittedAt != null ? 'Completed' : 'Open'}">Open</span>
+                        <span class="text-muted-sm" th:text="${quiz.durationMinutes + ' min'}">30 min</span>
+                    </div>
+                    <h3 th:text="${quiz.title}">Quiz title</h3>
+                    <p class="text-muted-sm" th:text="${quiz.description != null ? quiz.description : 'No description provided.'}">
+                        Description
+                    </p>
+                    <ul class="quiz-meta">
+                        <li th:text="${quiz.totalMarks + ' marks'}">0 marks</li>
+                        <li th:text="'Pass ' + ${quiz.passingScore}">Pass</li>
+                        <li th:text="${quiz.questionCount + ' question(s)'}">0 questions</li>
+                    </ul>
+                    <div class="quiz-card__actions">
+                        <a class="btn btn-outline-secondary btn-sm"
+                           th:href="@{/student/quizzes/{id}(id=${quiz.id})}">View details</a>
+                        <a class="btn btn-primary btn-sm" th:if="${attempt == null}"
+                           th:href="@{/student/quizzes/{id}(id=${quiz.id})}">Start quiz</a>
+                        <a class="btn btn-primary btn-sm" th:if="${attempt != null && attempt.submittedAt == null}"
+                           th:href="@{/student/attempts/{id}(id=${attempt.id})}">Resume</a>
+                        <a class="btn btn-primary btn-sm" th:if="${attempt != null && attempt.submittedAt != null}"
+                           th:href="@{/student/results/{id}(id=${attempt.id})}">View result</a>
+                    </div>
+                </article>
+            </div>
+
+            <div class="empty-state" th:if="${quizzes.isEmpty()}">
+                <span class="empty-state__icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v2h4v16H5V5h4V3Zm0 4H7v12h10V7h-2v2H9V7Zm2 4h4v2h-4v-2Zm0 4h4v2h-4v-2Z"/></svg>
+                </span>
+                <h3>No quizzes are open right now</h3>
+                <p>When a teacher publishes a quiz inside its window, it will appear here.</p>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

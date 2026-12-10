@@ -1,0 +1,28 @@
+# Build output
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.log
+
+# Dependencies
+node_modules/
+
+# IDE / editor state
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Chat attachments and tool state
+.cloud-attachments/
+.freebuff/
+
+# Test and benchmark output
+surefire-reports/
+*.dump
+*.dumpstream

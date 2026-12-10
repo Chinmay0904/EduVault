@@ -1,0 +1,16 @@
+# Local development profile (activated by default outside Docker).
+app:
+  admin:
+    # Convenience default for local work only; production has no default.
+    password: ${ADMIN_PASSWORD:Admin@12345}
+
+logging:
+  level:
+    com.studentrecords: DEBUG
+    org.springframework.jdbc.core: DEBUG
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false

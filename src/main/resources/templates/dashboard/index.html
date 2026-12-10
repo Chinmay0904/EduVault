@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Dashboard', 'Live overview of the student database')}"></header>
+
+        <main class="app-content">
+            <section class="stat-grid" aria-label="Key figures">
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--primary">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 8.5 8 4 8-4V16l-8 4-8-4v-4.5Z"/></svg>
+                        </span>
+                        <span class="stat-label">Total students</span>
+                    </div>
+                    <p class="stat-value" th:text="${#numbers.formatInteger(stats.totalStudents, 1, 'COMMA')}">0</p>
+                    <p class="stat-note">All records in the registry</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--success">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></svg>
+                        </span>
+                        <span class="stat-label">Active students</span>
+                    </div>
+                    <p class="stat-value" th:text="${#numbers.formatInteger(stats.activeStudents, 1, 'COMMA')}">0</p>
+                    <p class="stat-note">Currently enrolled</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--warning">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V8h2v5Z"/></svg>
+                        </span>
+                        <span class="stat-label">Inactive students</span>
+                    </div>
+                    <p class="stat-value" th:text="${#numbers.formatInteger(stats.inactiveStudents, 1, 'COMMA')}">0</p>
+                    <p class="stat-note">Paused or withdrawn</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--navy">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 7v6l8 4 8-4v-6l-8 4-8-4Z"/></svg>
+                        </span>
+                        <span class="stat-label">Active courses</span>
+                    </div>
+                    <p class="stat-value" th:text="${#numbers.formatInteger(stats.totalPrograms, 1, 'COMMA')}">0</p>
+                    <p class="stat-note">Degree programmes on offer</p>
+                </article>
+            </section>
+
+            <section class="quick-actions">
+                <a class="quick-action quick-action--primary" th:href="@{/students/new}">
+                    <span class="quick-action__icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/></svg>
+                    </span>
+                    <span>
+                        <strong>Add a student</strong>
+                        <small>Register a new record</small>
+                    </span>
+                </a>
+                <a class="quick-action" th:href="@{/students}">
+                    <span class="quick-action__icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v2H3V4Zm0 5h18v2H3V9Zm0 5h18v2H3v-2Zm0 5h12v2H3v-2Z"/></svg>
+                    </span>
+                    <span>
+                        <strong>Browse all records</strong>
+                        <small>Search, filter and export</small>
+                    </span>
+                </a>
+            </section>
+
+            <div class="dashboard-grid">
+                <section class="card-panel" aria-labelledby="recentHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="recentHeading">Recently added students</h2>
+                            <p>The six newest records in the registry</p>
+                        </div>
+                        <a class="link-more" th:href="@{/students}">View all</a>
+                    </header>
+
+                    <div class="table-responsive" th:if="${!view.recentStudents.isEmpty()}">
+                        <table class="table app-table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Student</th>
+                                <th scope="col">Registration</th>
+                                <th scope="col">Degree</th>
+                                <th scope="col">Status</th>
+                                <th scope="col" class="text-end">Added</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="student : ${view.recentStudents}">
+                                <td>
+                                    <div class="person">
+                                        <span class="avatar" th:text="${student.initials}">AS</span>
+                                        <div class="person__meta">
+                                            <a class="person__name" th:href="@{/students/{id}(id=${student.id})}"
+                                               th:text="${student.fullName}">Name</a>
+                                            <span class="person__sub" th:text="${student.email}">email</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="mono" th:text="${student.registrationNumber}">SR-2024-00001</td>
+                                <td th:text="${student.departmentName}">Bachelor of Engineering (B.E.) / B.Tech</td>
+                                <td>
+                                    <span class="status-pill" th:classappend="${student.status.cssClass}"
+                                          th:text="${student.status.label}">Active</span>
+                                </td>
+                                <td class="text-end text-muted-sm"
+                                    th:text="${#temporals.format(student.createdAt, 'dd MMM yyyy')}">01 Jan 2025</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="empty-state empty-state--inline" th:if="${view.recentStudents.isEmpty()}">
+                        <span class="empty-state__icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 7v6l8 4 8-4v-6l-8 4-8-4Z"/></svg>
+                        </span>
+                        <h3>No student records yet</h3>
+                        <p>Add the first student to see activity here.</p>
+                        <a class="btn btn-primary btn-sm" th:href="@{/students/new}">Add student</a>
+                    </div>
+                </section>
+
+                <section class="card-panel" aria-labelledby="deptHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="deptHeading">Students by degree</h2>
+                            <p>Record count per degree</p>
+                        </div>
+                    </header>
+
+                    <ul class="chart-list" th:if="${!view.departmentBars.isEmpty()}">
+                        <li class="chart-row" th:each="bar : ${view.departmentBars}">
+                            <div class="chart-row__head">
+                                <span class="chart-row__label" th:text="${bar.label}">Degree</span>
+                                <span class="chart-row__value"
+                                      th:text="${#numbers.formatInteger(bar.value, 1, 'COMMA')}">0</span>
+                            </div>
+                            <div class="chart-track">
+                                <div class="chart-fill chart-fill--primary" th:style="'width:' + ${bar.percent} + '%'"></div>
+                            </div>
+                        </li>
+                    </ul>
+
+                    <div class="empty-state empty-state--inline" th:if="${view.departmentBars.isEmpty()}">
+                        <h3>Nothing to chart yet</h3>
+                        <p>Degree distribution appears once students exist.</p>
+                    </div>
+                </section>
+
+                <section class="card-panel" aria-labelledby="statusHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="statusHeading">Status distribution</h2>
+                            <p>Enrolment status across the registry</p>
+                        </div>
+                    </header>
+
+                    <ul class="chart-list">
+                        <li class="chart-row" th:each="bar : ${view.statusBars}">
+                            <div class="chart-row__head">
+                                <span class="chart-row__label" th:text="${bar.label}">Active</span>
+                                <span class="chart-row__value"
+                                      th:text="${#numbers.formatInteger(bar.value, 1, 'COMMA')}">0</span>
+                            </div>
+                            <div class="chart-track">
+                                <div class="chart-fill" th:classappend="'chart-fill--' + ${bar.tone}"
+                                     th:style="'width:' + ${bar.percent} + '%'"></div>
+                            </div>
+                        </li>
+                    </ul>
+
+                    <div class="status-legend">
+                        <span class="status-pill status-active">Active</span>
+                        <span class="status-pill status-inactive">Inactive</span>
+                        <span class="status-pill status-graduated">Graduated</span>
+                        <span class="status-pill status-suspended">Suspended</span>
+                    </div>
+                </section>
+
+                <section class="card-panel card-panel--info" aria-labelledby="qualityHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="qualityHeading">Registry health</h2>
+                            <p>Queried live from PostgreSQL on every page load</p>
+                        </div>
+                    </header>
+                    <dl class="meta-list">
+                        <div>
+                            <dt>Graduated records</dt>
+                            <dd th:text="${#numbers.formatInteger(stats.graduatedStudents, 1, 'COMMA')}">0</dd>
+                        </div>
+                        <div>
+                            <dt>Suspended records</dt>
+                            <dd th:text="${#numbers.formatInteger(stats.suspendedStudents, 1, 'COMMA')}">0</dd>
+                        </div>
+                        <div>
+                            <dt>Courses on offer</dt>
+                            <dd th:text="${#numbers.formatInteger(stats.totalPrograms, 1, 'COMMA')}">0</dd>
+                        </div>
+                    </dl>
+                    <a class="btn btn-outline-primary btn-sm w-100" th:href="@{/students(status='INACTIVE')}">
+                        Review inactive students
+                    </a>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

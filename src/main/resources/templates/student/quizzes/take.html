@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Taking quiz')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${quiz.title}, 'Answer every question, then submit before the timer ends')}"></header>
+
+        <main class="app-content">
+            <div class="quiz-timer" id="quizTimer" role="status" aria-live="polite">
+                <span>Time remaining</span>
+                <strong id="timerValue" th:text="${remainingSeconds}">00:00</strong>
+            </div>
+
+            <div class="alert alert-warning" th:if="${quiz.instructions != null}" role="note">
+                <span th:text="${quiz.instructions}">Instructions</span>
+            </div>
+
+            <form method="post" id="quizForm" th:action="@{/student/attempts/{id}/submit(id=${attempt.id})}">
+                <section class="question-card" th:each="question : ${questions}">
+                    <header class="question-card__head">
+                        <span class="question-number" th:text="${question.position}">1</span>
+                        <h2 th:text="${question.prompt}">Question</h2>
+                        <span class="text-muted-sm" th:text="${question.marks + ' mark(s)'}">1 mark</span>
+                    </header>
+                    <div class="option-list">
+                        <label class="option-choice">
+                            <input type="radio" th:name="'q_' + ${question.id}" value="A">
+                            <span><strong>A.</strong> <span th:text="${question.optionA}">Option A</span></span>
+                        </label>
+                        <label class="option-choice">
+                            <input type="radio" th:name="'q_' + ${question.id}" value="B">
+                            <span><strong>B.</strong> <span th:text="${question.optionB}">Option B</span></span>
+                        </label>
+                        <label class="option-choice">
+                            <input type="radio" th:name="'q_' + ${question.id}" value="C">
+                            <span><strong>C.</strong> <span th:text="${question.optionC}">Option C</span></span>
+                        </label>
+                        <label class="option-choice">
+                            <input type="radio" th:name="'q_' + ${question.id}" value="D">
+                            <span><strong>D.</strong> <span th:text="${question.optionD}">Option D</span></span>
+                        </label>
+                    </div>
+                </section>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn btn-primary" id="submitQuiz">Submit quiz</button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    (function () {
+        'use strict';
+        var remaining = /*[[${remainingSeconds}]]*/ 0;
+        var timer = document.getElementById('timerValue');
+        var form = document.getElementById('quizForm');
+        var submitted = false;
+
+        function render() {
+            var minutes = Math.floor(remaining / 60);
+            var seconds = remaining % 60;
+            if (timer) {
+                timer.textContent = String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+            }
+            var box = document.getElementById('quizTimer');
+            if (box) {
+                box.classList.toggle('is-urgent', remaining <= 60);
+            }
+        }
+
+        function submitOnce() {
+            if (submitted) {
+                return;
+            }
+            submitted = true;
+            form.requestSubmit();
+        }
+
+        render();
+        var interval = window.setInterval(function () {
+            remaining -= 1;
+            render();
+            if (remaining <= 0) {
+                window.clearInterval(interval);
+                submitOnce();
+            }
+        }, 1000);
+
+        form.addEventListener('submit', function () {
+            submitted = true;
+        });
+    }());
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quizzes')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Quizzes', 'Create, schedule and publish assessments')}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <div>
+                    <h2>Assessment library</h2>
+                    <p>Draft questions, schedule a window and publish when ready.</p>
+                </div>
+                <div class="page-heading__actions">
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/teacher/analytics}">Class analytics</a>
+                    <a class="btn btn-primary btn-sm" th:href="@{/teacher/quizzes/new}">New quiz</a>
+                </div>
+            </div>
+
+            <section class="stat-grid stat-grid--compact" aria-label="Quiz summary">
+                <article class="stat-card">
+                    <span class="stat-label">Published quizzes</span>
+                    <p class="stat-value" th:text="${summary.publishedQuizzes}">0</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Submitted attempts</span>
+                    <p class="stat-value" th:text="${summary.totalAttempts}">0</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Class average</span>
+                    <p class="stat-value" th:text="${summary.averagePercent + '%'}">0%</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Pass rate</span>
+                    <p class="stat-value" th:text="${summary.passRate + '%'}">0%</p>
+                </article>
+            </section>
+
+            <section class="card-panel" th:if="${!quizzes.isEmpty()}" aria-labelledby="quizTableHeading">
+                <header class="card-panel__head">
+                    <div>
+                        <h2 id="quizTableHeading">All quizzes</h2>
+                        <p>Every draft, published and closed assessment</p>
+                    </div>
+                </header>
+                <div class="table-responsive">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Quiz</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Questions</th>
+                            <th scope="col">Marks</th>
+                            <th scope="col">Time limit</th>
+                            <th scope="col">Window</th>
+                            <th scope="col">Attempts</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="quiz : ${quizzes}">
+                            <td>
+                                <a class="person__name" th:href="@{/teacher/quizzes/{id}(id=${quiz.id})}"
+                                   th:text="${quiz.title}">Quiz title</a>
+                                <div class="person__sub" th:text="${quiz.questionCount + ' question(s)'}">0 questions</div>
+                            </td>
+                            <td>
+                                <span class="status-pill" th:classappend="${quiz.statusCssClass}"
+                                      th:text="${quiz.statusLabel}">Draft</span>
+                            </td>
+                            <td th:text="${quiz.questionCount}">0</td>
+                            <td th:text="${quiz.totalMarks}">0</td>
+                            <td th:text="${quiz.durationMinutes + ' min'}">30 min</td>
+                            <td class="text-muted-sm">
+                                <span th:if="${quiz.opensAt == null && quiz.closesAt == null}">Anytime</span>
+                                <span th:if="${quiz.opensAt != null}"
+                                      th:text="${#temporals.format(quiz.opensAt, 'dd MMM, HH:mm')}">Open</span>
+                                <span th:if="${quiz.closesAt != null}"
+                                      th:text="' → ' + ${#temporals.format(quiz.closesAt, 'dd MMM, HH:mm')}">Close</span>
+                            </td>
+                            <td th:text="${quiz.attemptCount}">0</td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                   th:href="@{/teacher/quizzes/{id}(id=${quiz.id})}">Open</a>
+                                <a class="btn btn-outline-secondary btn-sm"
+                                   th:href="@{/teacher/quizzes/{id}/edit(id=${quiz.id})}">Edit</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="empty-state" th:if="${quizzes.isEmpty()}">
+                <span class="empty-state__icon">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v2h4v16H5V5h4V3Zm0 4H7v12h10V7h-2v2H9V7Zm2 4h4v2h-4v-2Zm0 4h4v2h-4v-2Z"/></svg>
+                </span>
+                <h3>No quizzes yet</h3>
+                <p>Create a quiz, add multiple-choice questions and publish it to your students.</p>
+                <a class="btn btn-primary btn-sm" th:href="@{/teacher/quizzes/new}">Create the first quiz</a>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

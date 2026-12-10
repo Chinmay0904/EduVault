@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('My profile')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('profile')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('My profile', 'Your staff account details')}"></header>
+
+        <main class="app-content">
+            <section class="profile-card">
+                <div class="profile-card__identity">
+                    <span class="avatar avatar--lg"
+                          th:text="${#strings.toUpperCase(#strings.substring(account.fullName, 0, 1))}">R</span>
+                    <div>
+                        <h2 th:text="${account.fullName}">Registrar Two</h2>
+                        <p class="profile-card__meta">
+                            <span class="mono" th:text="${account.email}">registrar@campus.edu</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span>Teacher</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="profile-card__actions">
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/dashboard}">Dashboard</a>
+                    <a class="btn btn-primary btn-sm" th:href="@{/students}">Student records</a>
+                </div>
+            </section>
+
+            <div class="detail-grid">
+                <section class="card-panel" aria-labelledby="accountHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="accountHeading">Account details</h2>
+                            <p>Sign-in identity for the registrar workspace</p>
+                        </div>
+                    </header>
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Full name</dt>
+                            <dd th:text="${account.fullName}">Registrar Two</dd>
+                        </div>
+                        <div>
+                            <dt>Email address</dt>
+                            <dd th:text="${account.email}">registrar@campus.edu</dd>
+                        </div>
+                        <div>
+                            <dt>Account type</dt>
+                            <dd>Teacher</dd>
+                        </div>
+                        <div>
+                            <dt>Status</dt>
+                            <dd>
+                                <span class="status-pill status-active"
+                                      th:text="${account.enabled} ? 'Active' : 'Disabled'">Active</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="card-panel" aria-labelledby="accessHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="accessHeading">Access</h2>
+                            <p>What this account can work with</p>
+                        </div>
+                    </header>
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Student records</dt>
+                            <dd>Create, view, edit, delete, search, filter and export</dd>
+                        </div>
+                        <div>
+                            <dt>Dashboard</dt>
+                            <dd>Live totals, status and department distribution</dd>
+                        </div>
+                        <div>
+                            <dt>Registration</dt>
+                            <dd>Staff and student accounts can self-register from the sign-in page</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

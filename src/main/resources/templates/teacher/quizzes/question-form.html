@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quiz question')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${mode == 'edit' ? 'Edit question' : 'Add question'}, ${quiz.title})}"></header>
+
+        <main class="app-content">
+            <form class="card-panel" method="post" th:action="@{${formAction}}" th:object="${form}" data-loading novalidate>
+                <div class="alert alert-danger" th:if="${#fields.hasAnyErrors()}" role="alert">
+                    Review the highlighted fields and save again.
+                </div>
+
+                <div class="field">
+                    <label for="prompt">Question</label>
+                    <textarea id="prompt" class="form-control" rows="3" maxlength="1000"
+                              th:classappend="${#fields.hasErrors('prompt')} ? ' is-invalid'"
+                              th:field="*{prompt}" placeholder="What is the time complexity of binary search?" required></textarea>
+                    <p class="field-error" th:if="${#fields.hasErrors('prompt')}" th:errors="*{prompt}">Error</p>
+                </div>
+
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="optionA">Option A</label>
+                        <input type="text" id="optionA" class="form-control" maxlength="300"
+                               th:classappend="${#fields.hasErrors('optionA')} ? ' is-invalid'"
+                               th:field="*{optionA}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('optionA')}" th:errors="*{optionA}">Error</p>
+                    </div>
+                    <div class="field">
+                        <label for="optionB">Option B</label>
+                        <input type="text" id="optionB" class="form-control" maxlength="300"
+                               th:classappend="${#fields.hasErrors('optionB')} ? ' is-invalid'"
+                               th:field="*{optionB}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('optionB')}" th:errors="*{optionB}">Error</p>
+                    </div>
+                    <div class="field">
+                        <label for="optionC">Option C</label>
+                        <input type="text" id="optionC" class="form-control" maxlength="300"
+                               th:classappend="${#fields.hasErrors('optionC')} ? ' is-invalid'"
+                               th:field="*{optionC}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('optionC')}" th:errors="*{optionC}">Error</p>
+                    </div>
+                    <div class="field">
+                        <label for="optionD">Option D</label>
+                        <input type="text" id="optionD" class="form-control" maxlength="300"
+                               th:classappend="${#fields.hasErrors('optionD')} ? ' is-invalid'"
+                               th:field="*{optionD}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('optionD')}" th:errors="*{optionD}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="correctOption">Correct answer</label>
+                        <select id="correctOption" class="form-select" th:field="*{correctOption}">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="marks">Marks</label>
+                        <input type="number" id="marks" class="form-control" min="1" max="100"
+                               th:classappend="${#fields.hasErrors('marks')} ? ' is-invalid'"
+                               th:field="*{marks}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('marks')}" th:errors="*{marks}">Error</p>
+                    </div>
+                </div>
+
+                <p class="field-hint">Correct answers are never sent to students before results are released.</p>
+
+                <div class="filter-actions">
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{${cancelUrl}}">Cancel</a>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <span class="btn-label" th:text="${mode == 'edit' ? 'Save question' : 'Add question'}">Add question</span>
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

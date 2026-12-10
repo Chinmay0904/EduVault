@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quiz settings')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(${mode == 'edit' ? 'Edit quiz' : 'New quiz'}, 'Schedule, marks and result visibility')}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <div>
+                    <h2 th:text="${mode == 'edit' ? 'Quiz settings' : 'Create a quiz'}">Create a quiz</h2>
+                    <p>Questions and total marks are managed on the quiz page after saving.</p>
+                </div>
+            </div>
+
+            <form class="card-panel" method="post" th:action="@{${formAction}}" th:object="${form}" data-loading novalidate>
+                <div class="alert alert-danger" th:if="${#fields.hasAnyErrors()}" role="alert">
+                    Review the highlighted fields and save again.
+                </div>
+
+                <div class="form-grid">
+                    <div class="field field--wide">
+                        <label for="title">Quiz title</label>
+                        <input type="text" id="title" class="form-control"
+                               th:classappend="${#fields.hasErrors('title')} ? ' is-invalid'"
+                               th:field="*{title}" maxlength="160" placeholder="Data Structures — Unit 2" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}">Error</p>
+                    </div>
+
+                    <div class="field field--wide">
+                        <label for="description">Description</label>
+                        <textarea id="description" class="form-control" rows="2" maxlength="1000"
+                                  th:classappend="${#fields.hasErrors('description')} ? ' is-invalid'"
+                                  th:field="*{description}" placeholder="Short summary shown to students"></textarea>
+                        <p class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}">Error</p>
+                    </div>
+
+                    <div class="field field--wide">
+                        <label for="instructions">Instructions</label>
+                        <textarea id="instructions" class="form-control" rows="3" maxlength="1000"
+                                  th:field="*{instructions}" placeholder="Rules, allowed materials, what to do if the timer ends"></textarea>
+                    </div>
+
+                    <div class="field">
+                        <label for="durationMinutes">Time limit (minutes)</label>
+                        <input type="number" id="durationMinutes" class="form-control" min="1" max="240"
+                               th:classappend="${#fields.hasErrors('durationMinutes')} ? ' is-invalid'"
+                               th:field="*{durationMinutes}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('durationMinutes')}" th:errors="*{durationMinutes}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="passingScore">Passing score (marks)</label>
+                        <input type="number" id="passingScore" class="form-control" min="0"
+                               th:classappend="${#fields.hasErrors('passingScore')} ? ' is-invalid'"
+                               th:field="*{passingScore}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('passingScore')}" th:errors="*{passingScore}">Error</p>
+                        <p class="field-hint" th:if="${quiz != null}">
+                            Current total: <strong th:text="${quiz.totalMarks}">0</strong> marks
+                        </p>
+                    </div>
+
+                    <div class="field">
+                        <label for="opensAt">Opens at <span class="text-muted-sm">(optional)</span></label>
+                        <input type="datetime-local" id="opensAt" class="form-control"
+                               th:field="*{opensAt}">
+                    </div>
+
+                    <div class="field">
+                        <label for="closesAt">Closes at <span class="text-muted-sm">(optional)</span></label>
+                        <input type="datetime-local" id="closesAt" class="form-control"
+                               th:classappend="${#fields.hasErrors('closesAt')} ? ' is-invalid'"
+                               th:field="*{closesAt}">
+                        <p class="field-error" th:if="${#fields.hasErrors('closesAt')}" th:errors="*{closesAt}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="status">Status</label>
+                        <select id="status" class="form-select" th:field="*{status}">
+                            <option value="DRAFT">Draft — hidden from students</option>
+                            <option value="PUBLISHED">Published — available in the window</option>
+                            <option value="CLOSED">Closed — no new attempts</option>
+                        </select>
+                        <p class="field-error" th:if="${#fields.hasErrors('status')}" th:errors="*{status}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label class="role-option role-option--check">
+                            <input type="checkbox" th:field="*{resultsReleased}">
+                            <span>
+                                <strong>Release results</strong>
+                                <small>Students see scores and answer feedback</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{${cancelUrl}}">Cancel</a>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <span class="btn-label" th:text="${mode == 'edit' ? 'Save settings' : 'Create quiz'}">Create quiz</span>
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

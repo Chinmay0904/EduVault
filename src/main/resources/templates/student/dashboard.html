@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Dashboard', 'Your quizzes, scores and student record')}"></header>
+
+        <main class="app-content">
+            <section class="profile-card">
+                <div class="profile-card__identity">
+                    <span class="avatar avatar--lg" th:text="${student.initials}">AO</span>
+                    <div>
+                        <h2>
+                            Welcome back, <span th:text="${student.fullName}">Amara Okafor</span>
+                        </h2>
+                        <p class="profile-card__meta">
+                            <span class="mono" th:text="${student.registrationNumber}">STU-2024-00042</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="${student.programName}">Computer Engineering</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="'Semester ' + ${student.semester}">Semester 1</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="profile-card__actions">
+                    <span class="status-pill" th:classappend="${student.status.cssClass}"
+                          th:text="${student.status.label}">Active</span>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/profile}">My profile</a>
+                </div>
+            </section>
+
+            <section class="stat-grid" aria-label="My figures">
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--primary">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v2h4v16H5V5h4V3Zm0 4H7v12h10V7h-2v2H9V7Zm2 4h4v2h-4v-2Zm0 4h4v2h-4v-2Z"/></svg>
+                        </span>
+                        <span class="stat-label">Open quizzes</span>
+                    </div>
+                    <p class="stat-value" th:text="${quizzes.size()}">0</p>
+                    <p class="stat-note">Ready to start now</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--navy">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z"/></svg>
+                        </span>
+                        <span class="stat-label">Attempts</span>
+                    </div>
+                    <p class="stat-value" th:text="${performance.attempts}">0</p>
+                    <p class="stat-note">Quizzes you have opened</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--success">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></svg>
+                        </span>
+                        <span class="stat-label">Average score</span>
+                    </div>
+                    <p class="stat-value" th:text="${performance.hasResults ? performance.averagePercent + '%' : '—'}">—</p>
+                    <p class="stat-note"
+                       th:text="${performance.hasResults ? 'Best: ' + performance.bestPercent + '%' : 'No released results yet'}">
+                        No released results yet</p>
+                </article>
+
+                <article class="stat-card">
+                    <div class="stat-card__top">
+                        <span class="stat-icon stat-icon--warning">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 7v6l8 4 8-4v-6l-8 4-8-4Z"/></svg>
+                        </span>
+                        <span class="stat-label">Passed</span>
+                    </div>
+                    <p class="stat-value" th:text="${performance.passed}">0</p>
+                    <p class="stat-note" th:text="${performance.hasResults ? 'Pass rate ' + performance.passRate + '%' : 'Take a quiz to start'}">
+                        Take a quiz to start</p>
+                </article>
+            </section>
+
+            <section class="quick-actions">
+                <a class="quick-action quick-action--primary" th:href="@{/student/quizzes}">
+                    <span class="quick-action__icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v2h4v16H5V5h4V3Zm0 4H7v12h10V7h-2v2H9V7Zm2 4h4v2h-4v-2Zm0 4h4v2h-4v-2Z"/></svg>
+                    </span>
+                    <span>
+                        <strong>Browse quizzes</strong>
+                        <small>See what is open now</small>
+                    </span>
+                </a>
+                <a class="quick-action" th:href="@{/student/results}">
+                    <span class="quick-action__icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z"/></svg>
+                    </span>
+                    <span>
+                        <strong>My results</strong>
+                        <small>All your attempts and scores</small>
+                    </span>
+                </a>
+            </section>
+
+            <div class="dashboard-grid">
+                <section class="card-panel" aria-labelledby="openHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="openHeading">Open quizzes</h2>
+                            <p>Published assessments you can start</p>
+                        </div>
+                        <a class="link-more" th:href="@{/student/quizzes}">View all</a>
+                    </header>
+
+                    <div class="table-responsive" th:if="${!quizzes.isEmpty()}">
+                        <table class="table app-table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Quiz</th>
+                                <th scope="col">Marks</th>
+                                <th scope="col">Time</th>
+                                <th scope="col" class="text-end">Action</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="quiz : ${quizzes}" th:with="attempt=${attemptByQuiz.get(quiz.id)}">
+                                <td>
+                                    <a class="person__name" th:href="@{/student/quizzes/{id}(id=${quiz.id})}"
+                                       th:text="${quiz.title}">Quiz title</a>
+                                    <div class="person__sub" th:text="${quiz.questionCount + ' question(s)'}">0 questions</div>
+                                </td>
+                                <td th:text="${quiz.totalMarks}">0</td>
+                                <td class="text-muted-sm" th:text="${quiz.durationMinutes + ' min'}">30 min</td>
+                                <td class="text-end">
+                                    <a class="btn btn-primary btn-sm" th:if="${attempt == null}"
+                                       th:href="@{/student/quizzes/{id}(id=${quiz.id})}">Start</a>
+                                    <a class="btn btn-primary btn-sm" th:if="${attempt != null && attempt.submittedAt == null}"
+                                       th:href="@{/student/attempts/{id}(id=${attempt.id})}">Resume</a>
+                                    <a class="btn btn-outline-secondary btn-sm" th:if="${attempt != null && attempt.submittedAt != null}"
+                                       th:href="@{/student/results/{id}(id=${attempt.id})}">View result</a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="empty-state empty-state--inline" th:if="${quizzes.isEmpty()}">
+                        <span class="empty-state__icon">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v2h4v16H5V5h4V3Zm0 4H7v12h10V7h-2v2H9V7Zm2 4h4v2h-4v-2Zm0 4h4v2h-4v-2Z"/></svg>
+                        </span>
+                        <h3>No quizzes are open</h3>
+                        <p>When a teacher publishes a quiz, it will appear here.</p>
+                    </div>
+                </section>
+
+                <section class="card-panel" aria-labelledby="recentHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="recentHeading">Recent results</h2>
+                            <p>Your last submitted quizzes</p>
+                        </div>
+                        <a class="link-more" th:href="@{/student/results}">All results</a>
+                    </header>
+
+                    <div class="table-responsive" th:if="${!submitted.isEmpty()}">
+                        <table class="table app-table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Quiz</th>
+                                <th scope="col">Score</th>
+                                <th scope="col">Result</th>
+                                <th scope="col" class="text-end">Detail</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="attempt : ${submitted}">
+                                <td th:text="${attempt.quizTitle}">Quiz</td>
+                                <td th:text="${attempt.resultsReleased ? attempt.score + '/' + attempt.maxScore : 'Pending'}">—</td>
+                                <td>
+                                    <span class="status-pill" th:if="${attempt.resultsReleased}"
+                                          th:classappend="${attempt.statusCssClass}"
+                                          th:text="${attempt.statusLabel}">Passed</span>
+                                    <span class="text-muted-sm" th:unless="${attempt.resultsReleased}">Hidden</span>
+                                </td>
+                                <td class="text-end">
+                                    <a class="btn btn-outline-secondary btn-sm"
+                                       th:href="@{/student/results/{id}(id=${attempt.id})}">View</a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="empty-state empty-state--inline" th:if="${submitted.isEmpty()}">
+                        <h3>No submitted quizzes yet</h3>
+                        <p>Start your first quiz to see the score here.</p>
+                        <a class="btn btn-primary btn-sm" th:href="@{/student/quizzes}">Browse quizzes</a>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

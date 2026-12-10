@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Something went wrong')}"></head>
+<body class="error-body">
+
+<main class="error-shell">
+    <div class="error-card">
+        <span class="error-code" th:text="${status} ?: 500">500</span>
+        <h1 th:text="${title} ?: 'Something went wrong'">Something went wrong</h1>
+        <p class="error-message" th:text="${message} ?: 'The request could not be completed right now.'">
+            The request could not be completed.
+        </p>
+        <p class="error-hint" th:if="${hint}" th:text="${hint}">Please try again.</p>
+
+        <div class="error-actions">
+            <button type="button" class="btn btn-primary" onclick="window.location.reload()">Retry</button>
+            <a class="btn btn-outline-secondary" sec:authorize="hasRole('TEACHER')"
+               th:href="@{/dashboard}">Back to dashboard</a>
+            <a class="btn btn-link" sec:authorize="hasRole('TEACHER')"
+               th:href="@{/students}">Student records</a>
+            <a class="btn btn-outline-secondary" sec:authorize="hasRole('STUDENT')"
+               th:href="@{/student/dashboard}">Back to my dashboard</a>
+            <a class="btn btn-link" sec:authorize="hasRole('STUDENT')"
+               th:href="@{/student/quizzes}">Available quizzes</a>
+            <a class="btn btn-link" sec:authorize="!isAuthenticated()"
+               th:href="@{/login}">Sign in</a>
+        </div>
+
+        <p class="error-foot">Reference: <span class="mono" th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm')}">2025-01-01</span></p>
+    </div>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create an account')}"></head>
+<body class="auth-body">
+
+<main class="auth-shell">
+    <section class="auth-brand" aria-hidden="true">
+        <div class="auth-brand__inner">
+            <span class="brand-mark brand-mark--light">EV</span>
+            <h1>EduVault</h1>
+            <p class="auth-brand__sub">Student Records &amp; Query Engine</p>
+            <p>Teachers manage the registry and assessments. Students can sign up on their own and
+                receive a registration number immediately.</p>
+            <ul class="auth-features">
+                <li><span class="dot"></span> Teacher accounts require the configured invite code</li>
+                <li><span class="dot"></span> Students get an auto-generated registration number</li>
+                <li><span class="dot"></span> Passwords are stored as BCrypt hashes only</li>
+            </ul>
+        </div>
+        <p class="auth-brand__foot">Teachers &amp; students</p>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card auth-card--wide">
+            <header class="auth-card__head">
+                <span class="eyebrow">Self-service registration</span>
+                <h2>Create your account</h2>
+                <p>Choose Student to sign up, or Teacher with the invite code.</p>
+            </header>
+
+            <form th:action="@{/register}" method="post" th:object="${form}" class="auth-form" data-loading novalidate>
+                <div class="alert alert-danger" th:if="${#fields.hasAnyErrors()}" role="alert">
+                    Some details need attention. Review the messages below and submit again.
+                </div>
+
+                <div class="field">
+                    <label for="fullName">Full name</label>
+                    <input type="text" id="fullName" class="form-control"
+                           th:classappend="${#fields.hasErrors('fullName')} ? ' is-invalid'"
+                           th:field="*{fullName}" maxlength="120" placeholder="Amara Okafor"
+                           autocomplete="name" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('fullName')}"
+                       th:errors="*{fullName}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" class="form-control"
+                           th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'"
+                           th:field="*{email}" maxlength="160" placeholder="you@campus.edu"
+                           autocomplete="email" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('email')}"
+                       th:errors="*{email}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label>Account type</label>
+                    <div class="role-grid" role="radiogroup" aria-label="Account type">
+                        <label class="role-option">
+                            <input type="radio" th:field="*{accountType}" value="TEACHER">
+                            <span>
+                                <strong>Teacher</strong>
+                                <small>Enter the invite code</small>
+                            </span>
+                        </label>
+                        <label class="role-option">
+                            <input type="radio" th:field="*{accountType}" value="STUDENT">
+                            <span>
+                                <strong>Student</strong>
+                                <small>Sign up and view your profile</small>
+                            </span>
+                        </label>
+                    </div>
+                    <p class="field-error" th:if="${#fields.hasErrors('accountType')}"
+                       th:errors="*{accountType}">Error</p>
+                </div>
+
+                <div id="teacherFields" th:hidden="${form.studentRequest}">
+                    <div class="field">
+                        <label for="teacherInviteCode">Teacher invite code</label>
+                        <input type="text" id="teacherInviteCode" class="form-control"
+                               th:classappend="${#fields.hasErrors('teacherInviteCode')} ? ' is-invalid'"
+                               th:field="*{teacherInviteCode}" maxlength="100" autocomplete="off"
+                               placeholder="Provided by your school">
+                        <p class="field-error" th:if="${#fields.hasErrors('teacherInviteCode')}"
+                           th:errors="*{teacherInviteCode}">Error</p>
+                        <p class="field-hint">
+                            Teacher accounts use the invite code set in the
+                            <code>TEACHER_SIGNUP_CODE</code> setting.
+                            The default is <code>EduVault-TEACHER-2026</code>.
+                        </p>
+                    </div>
+                </div>
+
+                <div id="studentFields" th:hidden="${!form.studentRequest}">
+                    <div class="field">
+                        <label for="phone">Phone number</label>
+                        <input type="tel" id="phone" class="form-control"
+                               th:classappend="${#fields.hasErrors('phone')} ? ' is-invalid'"
+                               th:field="*{phone}" maxlength="20" placeholder="+91 98765 43210"
+                               autocomplete="tel">
+                        <p class="field-error" th:if="${#fields.hasErrors('phone')}"
+                           th:errors="*{phone}">Error</p>
+                    </div>
+
+                    <div class="field">
+                        <label for="dateOfBirth">Date of birth</label>
+                        <input type="date" id="dateOfBirth" class="form-control"
+                               th:classappend="${#fields.hasErrors('dateOfBirth')} ? ' is-invalid'"
+                               th:field="*{dateOfBirth}" required>
+                        <p class="field-error" th:if="${#fields.hasErrors('dateOfBirth')}"
+                           th:errors="*{dateOfBirth}">Error</p>
+                    </div>
+
+                    <p class="field-hint">
+                        Your registration number is generated automatically and shown on your profile.
+                    </p>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" class="form-control"
+                           th:classappend="${#fields.hasErrors('password')} ? ' is-invalid'"
+                           th:field="*{password}" minlength="8" maxlength="72"
+                           autocomplete="new-password" placeholder="At least 8 characters" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('password')}"
+                       th:errors="*{password}">Error</p>
+                </div>
+
+                <div class="field">
+                    <label for="confirmPassword">Confirm password</label>
+                    <input type="password" id="confirmPassword" class="form-control"
+                           th:classappend="${#fields.hasErrors('confirmPassword')} ? ' is-invalid'"
+                           th:field="*{confirmPassword}" minlength="8" maxlength="72"
+                           autocomplete="new-password" placeholder="Repeat your password" required>
+                    <p class="field-error" th:if="${#fields.hasErrors('confirmPassword')}"
+                       th:errors="*{confirmPassword}">Error</p>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-submit">
+                    <span class="btn-label">Create account</span>
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                </button>
+            </form>
+
+            <p class="auth-alt">
+                Already registered?
+                <a th:href="@{/login}">Sign in</a>
+            </p>
+        </div>
+    </section>
+</main>
+
+<script>
+    (function () {
+        'use strict';
+        var studentFields = document.getElementById('studentFields');
+        var teacherFields = document.getElementById('teacherFields');
+        var dateOfBirth = document.getElementById('dateOfBirth');
+        var teacherInviteCode = document.getElementById('teacherInviteCode');
+        var radios = document.querySelectorAll('input[name="accountType"]');
+
+        function sync() {
+            var selected = document.querySelector('input[name="accountType"]:checked');
+            var isStudent = selected && selected.value === 'STUDENT';
+            if (studentFields) {
+                studentFields.hidden = !isStudent;
+            }
+            if (teacherFields) {
+                teacherFields.hidden = Boolean(isStudent);
+            }
+            if (dateOfBirth) {
+                dateOfBirth.required = Boolean(isStudent);
+            }
+            if (teacherInviteCode) {
+                teacherInviteCode.required = !isStudent;
+            }
+        }
+
+        Array.prototype.forEach.call(radios, function (radio) {
+            radio.addEventListener('change', sync);
+        });
+        sync();
+    }());
+</script>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

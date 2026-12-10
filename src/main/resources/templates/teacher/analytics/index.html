@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Analytics')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('analytics')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Analytics', 'Class-wide quiz performance')}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <div>
+                    <h2>Performance overview</h2>
+                    <p>Average scores, pass rates and every recent attempt.</p>
+                </div>
+                <div class="page-heading__actions">
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/teacher/analytics/export.csv}">Export CSV</a>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/teacher/analytics/export.pdf}">Export PDF</a>
+                    <a class="btn btn-primary btn-sm" th:href="@{/teacher/quizzes}">Manage quizzes</a>
+                </div>
+            </div>
+
+            <section class="stat-grid" aria-label="Class summary">
+                <article class="stat-card">
+                    <span class="stat-label">Published quizzes</span>
+                    <p class="stat-value" th:text="${summary.publishedQuizzes}">0</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Submitted attempts</span>
+                    <p class="stat-value" th:text="${summary.totalAttempts}">0</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Average score</span>
+                    <p class="stat-value" th:text="${summary.averagePercent + '%'}">0%</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Pass rate</span>
+                    <p class="stat-value" th:text="${summary.passRate + '%'}">0%</p>
+                    <p class="stat-note" th:text="${summary.failedAttempts + ' failed attempt(s)'}">0 failed</p>
+                </article>
+            </section>
+
+            <section class="card-panel" aria-labelledby="quizStatsHeading">
+                <header class="card-panel__head">
+                    <div>
+                        <h2 id="quizStatsHeading">Performance by quiz</h2>
+                        <p>Average percentage and pass rate for each assessment</p>
+                    </div>
+                </header>
+                <div class="table-responsive" th:if="${!quizStats.isEmpty()}">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Quiz</th>
+                            <th scope="col">Status</th>
+                            <th scope="col">Attempts</th>
+                            <th scope="col">Average</th>
+                            <th scope="col">Pass rate</th>
+                            <th scope="col" class="text-end">Open</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="stat : ${quizStats}">
+                            <td th:text="${stat.title}">Quiz</td>
+                            <td th:text="${stat.statusLabel}">Status</td>
+                            <td th:text="${stat.attempts}">0</td>
+                            <td th:text="${stat.averagePercent + '%'}">0%</td>
+                            <td th:text="${stat.passRate + '%'}">0%</td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                   th:href="@{/teacher/quizzes/{id}(id=${stat.quizId})}">View</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="field-hint" th:if="${quizStats.isEmpty()}">Create and publish a quiz to see analytics.</p>
+            </section>
+
+            <section class="card-panel" aria-labelledby="recentHeading">
+                <header class="card-panel__head">
+                    <div>
+                        <h2 id="recentHeading">Recent attempts</h2>
+                        <p>The last 20 submitted quizzes</p>
+                    </div>
+                </header>
+                <div class="table-responsive" th:if="${!recentAttempts.isEmpty()}">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Student</th>
+                            <th scope="col">Quiz</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col">Score</th>
+                            <th scope="col">Result</th>
+                            <th scope="col" class="text-end">Answers</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="attempt : ${recentAttempts}">
+                            <td>
+                                <div class="person__name" th:text="${attempt.studentName}">Student</div>
+                                <div class="person__sub mono" th:text="${attempt.registrationNumber}">STU</div>
+                            </td>
+                            <td th:text="${attempt.quizTitle}">Quiz</td>
+                            <td class="text-muted-sm" th:text="${#temporals.format(attempt.submittedAt, 'dd MMM, HH:mm')}">—</td>
+                            <td th:text="${attempt.score + '/' + attempt.maxScore + ' (' + attempt.percentage + '%)'}">—</td>
+                            <td>
+                                <span class="status-pill" th:classappend="${attempt.statusCssClass}"
+                                      th:text="${attempt.statusLabel}">Passed</span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                   th:href="@{/teacher/quizzes/attempts/{id}(id=${attempt.id})}">View</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="field-hint" th:if="${recentAttempts.isEmpty()}">No submitted attempts yet.</p>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

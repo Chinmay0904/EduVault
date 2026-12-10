@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Request not completed')}"></head>
+<body class="error-body">
+
+<main class="error-shell">
+    <div class="error-card">
+        <span class="error-code" th:text="${status} ?: 500">500</span>
+        <h1 th:text="${error} ?: 'Request not completed'">Request not completed</h1>
+
+        <p class="error-message" th:if="${status == 403}">
+            Your account does not have access to this page. Students can open their own
+            dashboard, quizzes and results; teachers can open the dashboard and student records.
+        </p>
+        <p class="error-message" th:unless="${status == 403}">
+            The page you requested could not be displayed. The session may have expired, or the
+            address may be incorrect.
+        </p>
+
+        <div class="error-actions">
+            <a class="btn btn-primary" sec:authorize="hasRole('TEACHER')"
+               th:href="@{/dashboard}">Back to dashboard</a>
+            <a class="btn btn-primary" sec:authorize="hasRole('STUDENT')"
+               th:href="@{/student/dashboard}">Back to my dashboard</a>
+            <a class="btn btn-outline-secondary" sec:authorize="hasRole('TEACHER')"
+               th:href="@{/students}">Student records</a>
+            <a class="btn btn-outline-secondary" sec:authorize="!isAuthenticated()"
+               th:href="@{/login}">Sign in</a>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

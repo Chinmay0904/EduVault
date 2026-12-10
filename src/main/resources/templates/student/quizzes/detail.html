@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quiz instructions')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Quiz instructions', ${quiz.title})}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a th:href="@{/student/quizzes}">Quizzes</a>
+                    <span aria-hidden="true">/</span>
+                    <span th:text="${quiz.title}">Quiz</span>
+                </nav>
+            </div>
+
+            <section class="card-panel quiz-intro">
+                <h2 th:text="${quiz.title}">Quiz title</h2>
+                <p th:if="${quiz.description != null}" th:text="${quiz.description}">Description</p>
+
+                <dl class="detail-list">
+                    <div>
+                        <dt>Time limit</dt>
+                        <dd th:text="${quiz.durationMinutes + ' minutes'}">30 minutes</dd>
+                    </div>
+                    <div>
+                        <dt>Total marks</dt>
+                        <dd th:text="${quiz.totalMarks}">0</dd>
+                    </div>
+                    <div>
+                        <dt>Passing score</dt>
+                        <dd th:text="${quiz.passingScore + ' marks (' + quiz.passPercent + '%)'}">0</dd>
+                    </div>
+                    <div>
+                        <dt>Questions</dt>
+                        <dd th:text="${quiz.questionCount}">0</dd>
+                    </div>
+                    <div th:if="${quiz.closesAt != null}">
+                        <dt>Closes</dt>
+                        <dd th:text="${#temporals.format(quiz.closesAt, 'dd MMM yyyy, HH:mm')}">—</dd>
+                    </div>
+                </dl>
+
+                <div class="quiz-instructions" th:if="${quiz.instructions != null}">
+                    <h3>Instructions</h3>
+                    <p th:text="${quiz.instructions}">Read carefully.</p>
+                </div>
+
+                <div class="alert alert-warning" role="alert">
+                    The timer starts as soon as you begin and keeps running if you leave the page.
+                    You get one attempt, and answers stay hidden until your teacher releases results.
+                </div>
+
+                <form method="post" th:action="@{/student/quizzes/{id}/start(id=${quiz.id})}">
+                    <button type="submit" class="btn btn-primary">Start quiz</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/student/quizzes}">Back</a>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

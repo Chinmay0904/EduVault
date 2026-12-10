@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${mode == 'edit'} ? 'Edit student' : 'Add student')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar(${mode == 'edit'} ? 'students' : 'new')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar(
+                ${mode == 'edit'} ? 'Edit student' : 'Add student',
+                ${mode == 'edit'} ? 'Update an existing registry record' : 'Register a new student record')}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <div>
+                    <h2 th:text="${mode == 'edit'} ? 'Edit record' : 'New registration'">New registration</h2>
+                    <p th:if="${mode == 'edit'}">
+                        Updating <span class="mono" th:text="${student.registrationNumber}">SR-2024-00001</span>
+                    </p>
+                    <p th:unless="${mode == 'edit'}">All fields marked with an asterisk are required.</p>
+                </div>
+                <a class="btn btn-outline-secondary btn-sm" th:href="${cancelUrl}">Back</a>
+            </div>
+
+            <form class="student-form" method="post" th:action="${formAction}" th:object="${form}" data-loading novalidate>
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+
+                <div class="alert alert-danger" th:if="${#fields.hasAnyErrors()}" role="alert">
+                    <strong>Some details need attention.</strong>
+                    Review the messages below and submit again.
+                </div>
+
+                <section class="card-panel form-section">
+                    <header class="form-section__head">
+                        <h2>Personal details</h2>
+                        <p>Identity and contact information for the student</p>
+                    </header>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="registrationNumber">Registration number <span class="req">*</span></label>
+                            <input type="text" id="registrationNumber" class="form-control"
+                                   th:classappend="${#fields.hasErrors('registrationNumber')} ? ' is-invalid'"
+                                   th:field="*{registrationNumber}" maxlength="32" placeholder="SR-2024-00042"
+                                   autocomplete="off" required>
+                            <p class="field-error" th:if="${#fields.hasErrors('registrationNumber')}"
+                               th:errors="*{registrationNumber}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="dateOfBirth">Date of birth <span class="req">*</span></label>
+                            <input type="date" id="dateOfBirth" class="form-control"
+                                   th:classappend="${#fields.hasErrors('dateOfBirth')} ? ' is-invalid'"
+                                   th:field="*{dateOfBirth}" required>
+                            <p class="field-error" th:if="${#fields.hasErrors('dateOfBirth')}"
+                               th:errors="*{dateOfBirth}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="firstName">First name <span class="req">*</span></label>
+                            <input type="text" id="firstName" class="form-control"
+                                   th:classappend="${#fields.hasErrors('firstName')} ? ' is-invalid'"
+                                   th:field="*{firstName}" maxlength="60" placeholder="Amara" autocomplete="given-name" required>
+                            <p class="field-error" th:if="${#fields.hasErrors('firstName')}"
+                               th:errors="*{firstName}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="lastName">Last name <span class="req">*</span></label>
+                            <input type="text" id="lastName" class="form-control"
+                                   th:classappend="${#fields.hasErrors('lastName')} ? ' is-invalid'"
+                                   th:field="*{lastName}" maxlength="60" placeholder="Okafor" autocomplete="family-name" required>
+                            <p class="field-error" th:if="${#fields.hasErrors('lastName')}"
+                               th:errors="*{lastName}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="email">Email address <span class="req">*</span></label>
+                            <input type="email" id="email" class="form-control"
+                                   th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'"
+                                   th:field="*{email}" maxlength="160" placeholder="amara.okafor@students.example.edu"
+                                   autocomplete="email" required>
+                            <p class="field-error" th:if="${#fields.hasErrors('email')}"
+                               th:errors="*{email}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="phone">Phone number <span class="req">*</span></label>
+                            <input type="tel" id="phone" class="form-control"
+                                   th:classappend="${#fields.hasErrors('phone')} ? ' is-invalid'"
+                                   th:field="*{phone}" maxlength="20" placeholder="+1 555 0142" autocomplete="tel" required>
+                            <p class="field-error" th:if="${#fields.hasErrors('phone')}"
+                               th:errors="*{phone}">Error</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card-panel form-section">
+                    <header class="form-section__head">
+                        <h2>Academic details</h2>
+                        <p>Degree, course and enrolment information</p>
+                    </header>
+                    <div class="form-grid">
+                        <div class="field">
+                            <label for="departmentId">Degree <span class="req">*</span></label>
+                            <select id="departmentId" class="form-select"
+                                    th:classappend="${#fields.hasErrors('departmentId')} ? ' is-invalid'"
+                                    th:field="*{departmentId}" data-department-select required>
+                                <option value="">Select a degree</option>
+                                <option th:each="department : ${departments}" th:value="${department.id}"
+                                        th:text="${department.departmentName}">Degree</option>
+                            </select>
+                            <p class="field-error" th:if="${#fields.hasErrors('departmentId')}"
+                               th:errors="*{departmentId}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="programId">Course <span class="req">*</span></label>
+                            <select id="programId" class="form-select"
+                                    th:classappend="${#fields.hasErrors('programId')} ? ' is-invalid'"
+                                    th:field="*{programId}" data-program-select required>
+                                <option value="">Select a course</option>
+                                <option th:each="program : ${programs}" th:value="${program.id}"
+                                        th:text="${program.programName}"
+                                        th:attr="data-department=${program.departmentId}">Course</option>
+                            </select>
+                            <p class="field-error" th:if="${#fields.hasErrors('programId')}"
+                               th:errors="*{programId}">Error</p>
+                            <p class="field-hint">Courses are filtered by the selected degree.</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="academicYear">Academic year <span class="req">*</span></label>
+                            <input type="text" id="academicYear" class="form-control"
+                                   th:classappend="${#fields.hasErrors('academicYear')} ? ' is-invalid'"
+                                   th:field="*{academicYear}" list="academicYearOptions" maxlength="9"
+                                   placeholder="2024-2025" required>
+                            <datalist id="academicYearOptions">
+                                <option th:each="year : ${academicYears}" th:value="${year}"></option>
+                            </datalist>
+                            <p class="field-error" th:if="${#fields.hasErrors('academicYear')}"
+                               th:errors="*{academicYear}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="semester">Semester <span class="req">*</span></label>
+                            <select id="semester" class="form-select"
+                                    th:classappend="${#fields.hasErrors('semester')} ? ' is-invalid'"
+                                    th:field="*{semester}" required>
+                                <option value="">Select a semester</option>
+                                <option th:each="term : ${semesters}" th:value="${term}"
+                                        th:text="'Semester ' + ${term}">Semester 1</option>
+                            </select>
+                            <p class="field-error" th:if="${#fields.hasErrors('semester')}"
+                               th:errors="*{semester}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="admissionDate">Admission date <span class="req">*</span></label>
+                            <input type="date" id="admissionDate" class="form-control"
+                                   th:classappend="${#fields.hasErrors('admissionDate')} ? ' is-invalid'"
+                                   th:field="*{admissionDate}" required>
+                            <p class="field-error" th:if="${#fields.hasErrors('admissionDate')}"
+                               th:errors="*{admissionDate}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="status">Student status <span class="req">*</span></label>
+                            <select id="status" class="form-select"
+                                    th:classappend="${#fields.hasErrors('status')} ? ' is-invalid'"
+                                    th:field="*{status}" required>
+                                <option value="">Select a status</option>
+                                <option th:each="option : ${statuses}" th:value="${option}"
+                                        th:text="${option.label}">Active</option>
+                            </select>
+                            <p class="field-error" th:if="${#fields.hasErrors('status')}"
+                               th:errors="*{status}">Error</p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="card-panel form-section">
+                    <header class="form-section__head">
+                        <h2>Address</h2>
+                        <p>Optional mailing address for the student</p>
+                    </header>
+                    <div class="form-grid">
+                        <div class="field field--wide">
+                            <label for="addressLine1">Address line</label>
+                            <input type="text" id="addressLine1" class="form-control"
+                                   th:classappend="${#fields.hasErrors('addressLine1')} ? ' is-invalid'"
+                                   th:field="*{addressLine1}" maxlength="160" placeholder="128 Maple Street"
+                                   autocomplete="address-line1">
+                            <p class="field-error" th:if="${#fields.hasErrors('addressLine1')}"
+                               th:errors="*{addressLine1}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="city">City</label>
+                            <input type="text" id="city" class="form-control"
+                                   th:classappend="${#fields.hasErrors('city')} ? ' is-invalid'"
+                                   th:field="*{city}" maxlength="80" placeholder="Springfield" autocomplete="address-level2">
+                            <p class="field-error" th:if="${#fields.hasErrors('city')}"
+                               th:errors="*{city}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="state">State / Region</label>
+                            <input type="text" id="state" class="form-control"
+                                   th:classappend="${#fields.hasErrors('state')} ? ' is-invalid'"
+                                   th:field="*{state}" maxlength="80" placeholder="Northshire" autocomplete="address-level1">
+                            <p class="field-error" th:if="${#fields.hasErrors('state')}"
+                               th:errors="*{state}">Error</p>
+                        </div>
+
+                        <div class="field">
+                            <label for="postalCode">Postal code</label>
+                            <input type="text" id="postalCode" class="form-control"
+                                   th:classappend="${#fields.hasErrors('postalCode')} ? ' is-invalid'"
+                                   th:field="*{postalCode}" maxlength="12" placeholder="48123" autocomplete="postal-code">
+                            <p class="field-error" th:if="${#fields.hasErrors('postalCode')}"
+                               th:errors="*{postalCode}">Error</p>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="form-actions">
+                    <a class="btn btn-outline-secondary" th:href="${cancelUrl}">Cancel</a>
+                    <button type="submit" class="btn btn-primary">
+                        <span class="btn-label" th:text="${mode == 'edit'} ? 'Save changes' : 'Create student'">Create student</span>
+                        <span class="btn-spinner" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </form>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

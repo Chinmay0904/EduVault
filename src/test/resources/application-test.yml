@@ -1,0 +1,24 @@
+spring:
+  datasource:
+    # Overridden by @DynamicPropertySource with the Testcontainers PostgreSQL instance.
+    url: jdbc:postgresql://localhost:5432/studentrecords
+    username: test
+    password: test
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  thymeleaf:
+    cache: false
+
+app:
+  admin:
+    email: admin@test.local
+    password: test-admin-password
+  seed-demo-data: false
+  benchmark:
+    enabled: false
+
+logging:
+  level:
+    root: WARN
+    com.studentrecords: INFO

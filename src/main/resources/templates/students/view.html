@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student details')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('students')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Student details', 'Complete registry record')}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a th:href="@{/students}">Student records</a>
+                    <span aria-hidden="true">/</span>
+                    <span class="mono" th:text="${student.registrationNumber}">SR-2024-00001</span>
+                </nav>
+            </div>
+
+            <section class="profile-card">
+                <div class="profile-card__identity">
+                    <span class="avatar avatar--lg" th:text="${student.initials}">AR</span>
+                    <div>
+                        <h2 th:text="${student.fullName}">Amara Rivera</h2>
+                        <p class="profile-card__meta">
+                            <span class="mono" th:text="${student.registrationNumber}">SR-2024-00001</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="${student.programName}">Computer Engineering</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="${student.departmentName}">Bachelor of Engineering (B.E.) / B.Tech</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="profile-card__actions">
+                    <span class="status-pill" th:classappend="${student.status.cssClass}"
+                          th:text="${student.status.label}">Active</span>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/students}">Back to records</a>
+                    <a class="btn btn-primary btn-sm" th:href="@{/students/{id}/edit(id=${student.id})}">Edit record</a>
+                    <form method="post" class="d-inline"
+                          th:action="@{/students/{id}/status(id=${student.id})}">
+                        <input type="hidden" name="status"
+                               th:value="${student.status.active ? 'INACTIVE' : 'ACTIVE'}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                th:text="${student.status.active ? 'Deactivate' : 'Activate'}">
+                            Deactivate
+                        </button>
+                    </form>
+                    <button type="button" class="btn btn-outline-danger btn-sm" data-delete-button
+                            th:attr="data-student-id=${student.id},
+                                     data-student-name=${student.fullName},
+                                     data-student-registration=${student.registrationNumber}"
+                            data-bs-toggle="modal" data-bs-target="#deleteModal">Delete</button>
+                </div>
+            </section>
+
+            <div class="detail-grid">
+                <section class="card-panel" aria-labelledby="contactHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="contactHeading">Contact information</h2>
+                            <p>How to reach the student</p>
+                        </div>
+                    </header>
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Email address</dt>
+                            <dd><a th:href="'mailto:' + ${student.email}" th:text="${student.email}">email</a></dd>
+                        </div>
+                        <div>
+                            <dt>Phone number</dt>
+                            <dd th:text="${student.phone}">+1 555 0142</dd>
+                        </div>
+                        <div>
+                            <dt>Date of birth</dt>
+                            <dd th:text="${student.dateOfBirth != null ? #temporals.format(student.dateOfBirth, 'dd MMMM yyyy') : '—'}">
+                                01 Jan 2004
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Address</dt>
+                            <dd th:text="${student.displayAddress.isEmpty()} ? 'Not provided' : ${student.displayAddress}">
+                                128 Maple Street, Springfield
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="card-panel" aria-labelledby="academicHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="academicHeading">Academic record</h2>
+                            <p>Programme and enrolment status</p>
+                        </div>
+                    </header>
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Degree</dt>
+                            <dd th:text="${student.departmentName}">Bachelor of Engineering (B.E.) / B.Tech</dd>
+                        </div>
+                        <div>
+                            <dt>Course</dt>
+                            <dd>
+                                <span th:text="${student.programName}">Computer Engineering</span>
+                                <span class="code-chip mono" th:text="${student.programCode}">BECMP</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Academic year</dt>
+                            <dd class="mono" th:text="${student.academicYear}">2024-2025</dd>
+                        </div>
+                        <div>
+                            <dt>Semester</dt>
+                            <dd th:text="'Semester ' + ${student.semester}">Semester 1</dd>
+                        </div>
+                        <div>
+                            <dt>Admission date</dt>
+                            <dd th:text="${student.admissionDate != null ? #temporals.format(student.admissionDate, 'dd MMMM yyyy') : '—'}">
+                                01 Sep 2024
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Status</dt>
+                            <dd>
+                                <span class="status-pill" th:classappend="${student.status.cssClass}"
+                                      th:text="${student.status.label}">Active</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="card-panel" aria-labelledby="performanceHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="performanceHeading">Academic performance</h2>
+                            <p>Submitted quizzes and pass rate</p>
+                        </div>
+                        <a class="link-more" th:href="@{/teacher/analytics}">Class analytics</a>
+                    </header>
+                    <dl class="detail-list" th:with="perf=${performance}">
+                        <div>
+                            <dt>Average score</dt>
+                            <dd th:text="${perf.hasResults ? perf.averagePercent + '%' : 'No attempts yet'}">0%</dd>
+                        </div>
+                        <div>
+                            <dt>Best score</dt>
+                            <dd th:text="${perf.hasResults ? perf.bestPercent + '%' : '—'}">0%</dd>
+                        </div>
+                        <div>
+                            <dt>Quizzes passed</dt>
+                            <dd th:text="${perf.passed}">0</dd>
+                        </div>
+                        <div>
+                            <dt>Quizzes failed</dt>
+                            <dd th:text="${perf.failed}">0</dd>
+                        </div>
+                        <div>
+                            <dt>Pass rate</dt>
+                            <dd th:text="${perf.hasResults ? perf.passRate + '%' : '—'}">0%</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="card-panel" aria-labelledby="auditHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="auditHeading">Record audit</h2>
+                            <p>Lifecycle timestamps maintained by the database</p>
+                        </div>
+                    </header>
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Record created</dt>
+                            <dd th:text="${student.createdAt != null ? #temporals.format(student.createdAt, 'dd MMM yyyy, HH:mm') : '—'}">
+                                01 Jan 2025, 10:00
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Last updated</dt>
+                            <dd th:text="${student.updatedAt != null ? #temporals.format(student.updatedAt, 'dd MMM yyyy, HH:mm') : '—'}">
+                                01 Jan 2025, 10:00
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Database ID</dt>
+                            <dd class="mono" th:text="${student.id}">1</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<!-- Delete confirmation -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content app-modal">
+            <div class="modal-header">
+                <h2 class="modal-title" id="deleteModalTitle">Delete student record</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">
+                    You are about to permanently delete
+                    <strong id="deleteStudentName" th:text="${student.fullName}">Student</strong>
+                    <span class="mono" id="deleteStudentRegistration" th:text="${student.registrationNumber}">SR</span>.
+                </p>
+                <p class="text-muted-sm mb-0">This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <form method="post" id="deleteForm" th:action="@{/students/{id}/delete(id=${student.id})}">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                    <button type="submit" class="btn btn-danger btn-sm">Delete student</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

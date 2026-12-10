@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Quiz details')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('quizzes')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Quiz details', ${quiz.title})}"></header>
+
+        <main class="app-content">
+            <div class="page-heading">
+                <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+                    <a th:href="@{/teacher/quizzes}">Quizzes</a>
+                    <span aria-hidden="true">/</span>
+                    <span th:text="${quiz.title}">Quiz</span>
+                </nav>
+            </div>
+
+            <section class="profile-card">
+                <div class="profile-card__identity">
+                    <span class="avatar avatar--lg">Q</span>
+                    <div>
+                        <h2 th:text="${quiz.title}">Quiz title</h2>
+                        <p class="profile-card__meta">
+                            <span class="status-pill" th:classappend="${quiz.statusCssClass}"
+                                  th:text="${quiz.statusLabel}">Draft</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="${quiz.durationMinutes + ' minutes'}">30 minutes</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="${quiz.totalMarks + ' marks'}">0 marks</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="'Pass ' + ${quiz.passingScore} + '/' + ${quiz.totalMarks}">Pass</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="profile-card__actions">
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/teacher/quizzes/{id}/edit(id=${quiz.id})}">Edit settings</a>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/teacher/quizzes/{id}/results.csv(id=${quiz.id})}">Results CSV</a>
+                    <a class="btn btn-outline-secondary btn-sm" th:href="@{/teacher/quizzes/{id}/results.pdf(id=${quiz.id})}">Results PDF</a>
+
+                    <form method="post" class="d-inline" th:if="${quiz.status != 'PUBLISHED'}"
+                          th:action="@{/teacher/quizzes/{id}/publish(id=${quiz.id})}">
+                        <button type="submit" class="btn btn-primary btn-sm">Publish</button>
+                    </form>
+                    <form method="post" class="d-inline" th:if="${quiz.status == 'PUBLISHED'}"
+                          th:action="@{/teacher/quizzes/{id}/close(id=${quiz.id})}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Close quiz</button>
+                    </form>
+                    <form method="post" class="d-inline" th:if="${!quiz.resultsReleased}"
+                          th:action="@{/teacher/quizzes/{id}/release(id=${quiz.id})}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Release results</button>
+                    </form>
+                    <form method="post" class="d-inline" th:if="${quiz.resultsReleased}"
+                          th:action="@{/teacher/quizzes/{id}/hide-results(id=${quiz.id})}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">Hide results</button>
+                    </form>
+                    <form method="post" class="d-inline" th:action="@{/teacher/quizzes/{id}/delete(id=${quiz.id})}"
+                          onsubmit="return confirm('Delete this quiz, its questions and every attempt?');">
+                        <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                    </form>
+                </div>
+            </section>
+
+            <section class="stat-grid stat-grid--compact" aria-label="Quiz statistics">
+                <article class="stat-card">
+                    <span class="stat-label">Questions</span>
+                    <p class="stat-value" th:text="${quiz.questionCount}">0</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Submitted</span>
+                    <p class="stat-value" th:text="${submittedCount}">0</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Average score</span>
+                    <p class="stat-value" th:text="${averagePercent + '%'}">0%</p>
+                </article>
+                <article class="stat-card">
+                    <span class="stat-label">Passed</span>
+                    <p class="stat-value" th:text="${passedCount}">0</p>
+                </article>
+            </section>
+
+            <section class="card-panel" aria-labelledby="questionsHeading">
+                <header class="card-panel__head">
+                    <div>
+                        <h2 id="questionsHeading">Questions</h2>
+                        <p>Correct answers stay hidden until you release results</p>
+                    </div>
+                    <a class="btn btn-primary btn-sm" th:href="@{/teacher/quizzes/{id}/questions/new(id=${quiz.id})}">Add question</a>
+                </header>
+
+                <div class="table-responsive" th:if="${!questions.isEmpty()}">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">#</th>
+                            <th scope="col">Question</th>
+                            <th scope="col">Correct</th>
+                            <th scope="col">Marks</th>
+                            <th scope="col" class="text-end">Actions</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="question : ${questions}">
+                            <td th:text="${question.position}">1</td>
+                            <td>
+                                <div th:text="${question.prompt}">Question</div>
+                                <div class="person__sub">
+                                    A. <span th:text="${question.optionA}">A</span> ·
+                                    B. <span th:text="${question.optionB}">B</span> ·
+                                    C. <span th:text="${question.optionC}">C</span> ·
+                                    D. <span th:text="${question.optionD}">D</span>
+                                </div>
+                            </td>
+                            <td><span class="code-chip mono" th:text="${question.correctOption}">A</span></td>
+                            <td th:text="${question.marks}">1</td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                   th:href="@{/teacher/quizzes/{id}/questions/{qid}/edit(id=${quiz.id},qid=${question.id})}">Edit</a>
+                                <form method="post" class="d-inline"
+                                      th:action="@{/teacher/quizzes/{id}/questions/{qid}/delete(id=${quiz.id},qid=${question.id})}"
+                                      onsubmit="return confirm('Delete this question?');">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="field-hint" th:if="${questions.isEmpty()}">No questions yet. Add at least one before publishing.</p>
+            </section>
+
+            <section class="card-panel" aria-labelledby="attemptsHeading">
+                <header class="card-panel__head">
+                    <div>
+                        <h2 id="attemptsHeading">Student attempts</h2>
+                        <p>Individual answers and scores</p>
+                    </div>
+                </header>
+                <div class="table-responsive" th:if="${!attempts.isEmpty()}">
+                    <table class="table app-table align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Student</th>
+                            <th scope="col">Started</th>
+                            <th scope="col">Submitted</th>
+                            <th scope="col">Score</th>
+                            <th scope="col">Result</th>
+                            <th scope="col" class="text-end">Answers</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="attempt : ${attempts}">
+                            <td>
+                                <div class="person__name" th:text="${attempt.studentName}">Student</div>
+                                <div class="person__sub mono" th:text="${attempt.registrationNumber}">STU</div>
+                            </td>
+                            <td class="text-muted-sm" th:text="${#temporals.format(attempt.startedAt, 'dd MMM, HH:mm')}">Started</td>
+                            <td class="text-muted-sm"
+                                th:text="${attempt.submittedAt != null ? #temporals.format(attempt.submittedAt, 'dd MMM, HH:mm') : 'In progress'}">—</td>
+                            <td th:text="${attempt.submittedAt != null ? attempt.score + '/' + attempt.maxScore : '—'}">—</td>
+                            <td>
+                                <span class="status-pill" th:classappend="${attempt.statusCssClass}"
+                                      th:text="${attempt.statusLabel}">Result</span>
+                            </td>
+                            <td class="text-end">
+                                <a class="btn btn-outline-secondary btn-sm"
+                                   th:href="@{/teacher/quizzes/attempts/{id}(id=${attempt.id})}">View</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="field-hint" th:if="${attempts.isEmpty()}">No student has started this quiz yet.</p>
+            </section>
+
+            <div class="card-panel" th:if="${quiz.description != null}">
+                <h2>Description</h2>
+                <p th:text="${quiz.description}">Description</p>
+                <p th:if="${quiz.instructions != null}" th:text="${quiz.instructions}">Instructions</p>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

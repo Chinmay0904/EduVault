@@ -1,0 +1,21 @@
+# Production profile: hardened cookies, cached templates, quiet SQL logging.
+spring:
+  thymeleaf:
+    cache: true
+  flyway:
+    validate-on-migrate: true
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true          # requires HTTPS (the platform terminates TLS)
+        http-only: true
+        same-site: lax
+
+logging:
+  level:
+    root: INFO
+    com.studentrecords: INFO
+    org.springframework.jdbc.core: WARN

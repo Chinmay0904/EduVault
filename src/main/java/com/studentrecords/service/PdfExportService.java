@@ -1,0 +1,165 @@
+package com.studentrecords.service;
+
+import com.lowagie.text.Document;
+import com.lowagie.text.DocumentException;
+import com.lowagie.text.Element;
+import com.lowagie.text.Font;
+import com.lowagie.text.FontFactory;
+import com.lowagie.text.PageSize;
+import com.lowagie.text.Paragraph;
+import com.lowagie.text.Phrase;
+import com.lowagie.text.pdf.PdfPCell;
+import com.lowagie.text.pdf.PdfPTable;
+import com.lowagie.text.pdf.PdfWriter;
+import com.studentrecords.config.AppProperties;
+import com.studentrecords.dao.StudentDao;
+import com.studentrecords.dto.StudentFilter;
+import com.studentrecords.model.ClassSummary;
+import com.studentrecords.model.Quiz;
+import com.studentrecords.model.QuizAttempt;
+import com.studentrecords.model.QuizStat;
+import com.studentrecords.model.Student;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.awt.Color;
+import java.io.OutputStream;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/** Generates simple, printable PDF reports without exposing them through a third party. */
+@Service
+public class PdfExportService {
+
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
+    private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, new Color(30, 58, 138));
+    private static final Font SUBTITLE = FontFactory.getFont(FontFactory.HELVETICA, 9, Color.GRAY);
+    private static final Font HEADER = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
+    private static final Font CELL = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.DARK_GRAY);
+
+    private final StudentDao studentDao;
+    private final AppProperties properties;
+
+    public PdfExportService(StudentDao studentDao, AppProperties properties) {
+        this.studentDao = studentDao;
+        this.properties = properties;
+    }
+
+    @Transactional(readOnly = true)
+    public void exportStudents(StudentFilter filter, OutputStream out) {
+        filter.normalize();
+        List<Student> students = studentDao.findForExport(filter, properties.getExport().getMaxRows());
+        Document document = new Document(PageSize.A4.rotate(), 28, 28, 28, 28);
+        try {
+            PdfWriter.getInstance(document, out);
+            document.open();
+            addHeading(document, "Student directory", students.size() + " record(s)");
+            PdfPTable table = table(8);
+            header(table, "Registration", "Student", "Email", "Degree", "Course", "Year / Sem", "Joined", "Status");
+            for (Student student : students) {
+                row(table,
+                        student.getRegistrationNumber(),
+                        student.getFullName(),
+                        student.getEmail(),
+                        student.getDepartmentName(),
+                        student.getProgramName(),
+                        student.getAcademicYear() + " / " + student.getSemester(),
+                        student.getAdmissionDate() == null ? "" : student.getAdmissionDate().toString(),
+                        student.getStatus() == null ? "" : student.getStatus().getLabel());
+            }
+            document.add(table);
+            document.close();
+        } catch (DocumentException ex) {
+            throw new IllegalStateException("Could not generate student PDF", ex);
+        }
+    }
+
+    public void exportQuizResults(Quiz quiz, List<QuizAttempt> attempts, OutputStream out) {
+        Document document = new Document(PageSize.A4.rotate(), 28, 28, 28, 28);
+        try {
+            PdfWriter.getInstance(document, out);
+            document.open();
+            addHeading(document, "Quiz results — " + quiz.getTitle(),
+                    quiz.getTotalMarks() + " marks · pass " + quiz.getPassingScore()
+                            + " · " + quiz.getDurationMinutes() + " minutes");
+            PdfPTable table = table(8);
+            header(table, "Registration", "Student", "Email", "Started", "Submitted", "Score", "Percentage", "Result");
+            for (QuizAttempt attempt : attempts) {
+                row(table,
+                        attempt.getRegistrationNumber(),
+                        attempt.getStudentName(),
+                        attempt.getStudentEmail(),
+                        attempt.getStartedAt() == null ? "" : DATE_TIME.format(attempt.getStartedAt()),
+                        attempt.getSubmittedAt() == null ? "In progress" : DATE_TIME.format(attempt.getSubmittedAt()),
+                        attempt.getScore() == null ? "" : attempt.getScore() + "/" + attempt.getMaxScore(),
+                        attempt.isSubmitted() ? attempt.getPercentage() + "%" : "",
+                        attempt.isSubmitted() ? attempt.getStatusLabel() : "In progress");
+            }
+            document.add(table);
+            document.close();
+        } catch (DocumentException ex) {
+            throw new IllegalStateException("Could not generate quiz PDF", ex);
+        }
+    }
+
+    public void exportAnalytics(ClassSummary summary, List<QuizStat> stats, OutputStream out) {
+        Document document = new Document(PageSize.A4, 36, 36, 36, 36);
+        try {
+            PdfWriter.getInstance(document, out);
+            document.open();
+            addHeading(document, "Class performance", "Quiz analytics across all published assessments");
+            Paragraph overall = new Paragraph("Published quizzes: " + summary.getPublishedQuizzes()
+                    + "   ·   Submitted attempts: " + summary.getTotalAttempts()
+                    + "   ·   Average: " + summary.getAveragePercent() + "%"
+                    + "   ·   Pass rate: " + summary.getPassRate() + "%", CELL);
+            overall.setSpacingAfter(12);
+            document.add(overall);
+
+            PdfPTable table = table(5);
+            header(table, "Quiz", "Status", "Attempts", "Average", "Pass rate");
+            for (QuizStat stat : stats) {
+                row(table, stat.getTitle(), stat.getStatusLabel(), String.valueOf(stat.getAttempts()),
+                        stat.getAveragePercent() + "%", stat.getPassRate() + "%");
+            }
+            document.add(table);
+            document.close();
+        } catch (DocumentException ex) {
+            throw new IllegalStateException("Could not generate analytics PDF", ex);
+        }
+    }
+
+    private static void addHeading(Document document, String title, String subtitle) throws DocumentException {
+        Paragraph heading = new Paragraph(title, TITLE);
+        heading.setSpacingAfter(2);
+        document.add(heading);
+        Paragraph sub = new Paragraph(subtitle, SUBTITLE);
+        sub.setSpacingAfter(14);
+        document.add(sub);
+    }
+
+    private static PdfPTable table(int columns) {
+        PdfPTable table = new PdfPTable(columns);
+        table.setWidthPercentage(100);
+        table.setHeaderRows(1);
+        table.setSpacingBefore(8);
+        return table;
+    }
+
+    private static void header(PdfPTable table, String... labels) {
+        for (String label : labels) {
+            PdfPCell cell = new PdfPCell(new Phrase(label, HEADER));
+            cell.setBackgroundColor(new Color(30, 58, 138));
+            cell.setPadding(5);
+            cell.setHorizontalAlignment(Element.ALIGN_LEFT);
+            table.addCell(cell);
+        }
+    }
+
+    private static void row(PdfPTable table, String... values) {
+        for (String value : values) {
+            PdfPCell cell = new PdfPCell(new Phrase(value == null ? "" : value, CELL));
+            cell.setPadding(4);
+            table.addCell(cell);
+        }
+    }
+}

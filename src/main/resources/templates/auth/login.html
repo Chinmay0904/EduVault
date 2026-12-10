@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sign in')}"></head>
+<body class="auth-body">
+
+<main class="auth-shell">
+    <section class="auth-brand" aria-hidden="true">
+        <div class="auth-brand__inner">
+            <span class="brand-mark brand-mark--light">EV</span>
+            <h1>EduVault</h1>
+            <p class="auth-brand__sub">Student Records &amp; Query Engine</p>
+            <p>One workspace for teachers and their students. Teachers maintain records and
+                assessments; students sign in to see their own results.</p>
+            <ul class="auth-features">
+                <li><span class="dot"></span> Server-side search, sorting and pagination</li>
+                <li><span class="dot"></span> Normalized academic data model</li>
+                <li><span class="dot"></span> Timed quizzes with private results</li>
+            </ul>
+        </div>
+        <p class="auth-brand__foot">Teachers &amp; students</p>
+    </section>
+
+    <section class="auth-panel">
+        <div class="auth-card">
+            <header class="auth-card__head">
+                <span class="eyebrow">Secure access</span>
+                <h2>Sign in</h2>
+                <p>Use your teacher or student account to continue.</p>
+            </header>
+
+            <div class="alert alert-success" th:if="${registeredMessage}" role="status">
+                Your account was created. Sign in to continue.
+            </div>
+            <div class="alert alert-success" th:if="${logoutMessage}" role="status">
+                You have been signed out successfully.
+            </div>
+            <div class="alert alert-warning" th:if="${expiredMessage}" role="alert">
+                Your session expired. Please sign in again to continue.
+            </div>
+            <div class="alert alert-danger" th:if="${loginError}" role="alert">
+                Invalid email or password. Please check your credentials and try again.
+            </div>
+
+            <form th:action="@{/login}" method="post" class="auth-form" data-loading>
+                <div class="field">
+                    <label for="email">Email address</label>
+                    <div class="input-with-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Zm0 4-8 5-8-5V6l8 5 8-5v2Z"/></svg>
+                        <input type="email" id="email" name="email" class="form-control" autocomplete="username"
+                               placeholder="you@campus.edu" required autofocus maxlength="160">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="password">Password</label>
+                    <div class="input-with-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 9V7a5 5 0 0 0-10 0v2H5v12h14V9h-2Zm-8 0V7a3 3 0 0 1 6 0v2H9Zm3 4a2 2 0 0 1 1 3.7V18h-2v-1.3A2 2 0 0 1 12 13Z"/></svg>
+                        <input type="password" id="password" name="password" class="form-control"
+                               autocomplete="current-password" placeholder="Enter your password" required
+                               minlength="4" maxlength="100">
+                        <button type="button" class="password-toggle" id="passwordToggle"
+                                aria-label="Show password" aria-pressed="false">
+                            <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-show"><path d="M12 5c-7 0-10 7-10 7s3 7 10 7 10-7 10-7-3-7-10-7Zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8Z"/></svg>
+                            <svg viewBox="0 0 24 24" aria-hidden="true" class="icon-hide"><path d="M3.3 2 2 3.3 5.7 7C3 8.9 2 12 2 12s3 7 10 7c2 0 3.7-.6 5.1-1.5L20.7 21 22 19.7 3.3 2ZM12 17a5 5 0 0 1-5-5c0-.8.2-1.5.5-2.2l1.6 1.6a3 3 0 0 0 4 4l1.6 1.6A4.9 4.9 0 0 1 12 17Zm0-10c-.7 0-1.4.1-2 .3L7.5 4.8A11 11 0 0 1 12 4c7 0 10 7 10 7s-1.2 2.7-3.4 4.6l-2.8-2.8A5 5 0 0 0 12 7Z"/></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary auth-submit">
+                    <span class="btn-label">Sign in</span>
+                    <span class="btn-spinner" aria-hidden="true"></span>
+                </button>
+            </form>
+
+            <p class="auth-alt">
+                New here?
+                <a th:href="@{/register}">Create a student account</a>
+            </p>
+        </div>
+    </section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

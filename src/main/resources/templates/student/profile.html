@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My profile')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('profile')}"></aside>
+
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('My profile', 'Your student record and contact details')}"></header>
+
+        <main class="app-content">
+            <section class="profile-card">
+                <div class="profile-card__identity">
+                    <span class="avatar avatar--lg" th:text="${student.initials}">AO</span>
+                    <div>
+                        <h2 th:text="${student.fullName}">Amara Okafor</h2>
+                        <p class="profile-card__meta">
+                            <span class="mono" th:text="${student.registrationNumber}">SR-2024-00042</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="${student.programName}">Computer Engineering</span>
+                            <span class="dot-sep" aria-hidden="true">•</span>
+                            <span th:text="${student.departmentName}">Bachelor of Engineering (B.E.) / B.Tech</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="profile-card__actions">
+                    <span class="status-pill" th:classappend="${student.status.cssClass}"
+                          th:text="${student.status.label}">Active</span>
+                    <span class="code-chip mono" th:text="'Semester ' + ${student.semester}">Semester 1</span>
+                </div>
+            </section>
+
+            <div class="detail-grid">
+                <section class="card-panel" aria-labelledby="contactHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="contactHeading">Contact details</h2>
+                            <p>Keep these up to date so the registrar can reach you</p>
+                        </div>
+                    </header>
+
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Email address</dt>
+                            <dd th:text="${student.email}">student@example.edu</dd>
+                        </div>
+                    </dl>
+
+                    <form th:action="@{/profile/contact}" method="post" class="student-form" data-loading novalidate>
+                        <div class="form-grid">
+                            <div class="field">
+                                <label for="phone">Phone number</label>
+                                <input type="tel" id="phone" name="phone" class="form-control"
+                                       th:value="${student.phone}" maxlength="20" required
+                                       autocomplete="tel" placeholder="+91 98765 43210">
+                            </div>
+                            <div class="field">
+                                <label for="city">City</label>
+                                <input type="text" id="city" name="city" class="form-control"
+                                       th:value="${student.city}" maxlength="80" autocomplete="address-level2">
+                            </div>
+                            <div class="field">
+                                <label for="state">State</label>
+                                <input type="text" id="state" name="state" class="form-control"
+                                       th:value="${student.state}" maxlength="80" autocomplete="address-level1">
+                            </div>
+                            <div class="field">
+                                <label for="postalCode">Postal code</label>
+                                <input type="text" id="postalCode" name="postalCode" class="form-control"
+                                       th:value="${student.postalCode}" maxlength="12" autocomplete="postal-code">
+                            </div>
+                            <div class="field field--wide">
+                                <label for="addressLine1">Address</label>
+                                <input type="text" id="addressLine1" name="addressLine1" class="form-control"
+                                       th:value="${student.addressLine1}" maxlength="160"
+                                       autocomplete="address-line1">
+                            </div>
+                        </div>
+                        <div class="filter-actions">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                <span class="btn-label">Save contact details</span>
+                                <span class="btn-spinner" aria-hidden="true"></span>
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <section class="card-panel" aria-labelledby="academicHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="academicHeading">Academic record</h2>
+                            <p>Maintained by the registrar's office</p>
+                        </div>
+                    </header>
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Degree</dt>
+                            <dd th:text="${student.departmentName}">Bachelor of Engineering (B.E.) / B.Tech</dd>
+                        </div>
+                        <div>
+                            <dt>Course</dt>
+                            <dd>
+                                <span th:text="${student.programName}">Computer Engineering</span>
+                                <span class="code-chip mono" th:text="${student.programCode}">BECMP</span>
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Academic year</dt>
+                            <dd class="mono" th:text="${student.academicYear}">2024-2025</dd>
+                        </div>
+                        <div>
+                            <dt>Semester</dt>
+                            <dd th:text="'Semester ' + ${student.semester}">Semester 1</dd>
+                        </div>
+                        <div>
+                            <dt>Date of birth</dt>
+                            <dd th:text="${student.dateOfBirth != null ? #temporals.format(student.dateOfBirth, 'dd MMMM yyyy') : '—'}">
+                                01 Jan 2004
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Admission date</dt>
+                            <dd th:text="${student.admissionDate != null ? #temporals.format(student.admissionDate, 'dd MMMM yyyy') : '—'}">
+                                01 Sep 2024
+                            </dd>
+                        </div>
+                        <div>
+                            <dt>Status</dt>
+                            <dd>
+                                <span class="status-pill" th:classappend="${student.status.cssClass}"
+                                      th:text="${student.status.label}">Active</span>
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section class="card-panel" aria-labelledby="performanceHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="performanceHeading">Academic performance</h2>
+                            <p>Your submitted quizzes and scores</p>
+                        </div>
+                        <a class="link-more" th:href="@{/student/results}">All results</a>
+                    </header>
+                    <div class="stat-grid stat-grid--pair">
+                        <article class="stat-card">
+                            <span class="stat-label">Average score</span>
+                            <p class="stat-value" th:text="${performance.hasResults ? performance.averagePercent + '%' : '—'}">0%</p>
+                        </article>
+                        <article class="stat-card">
+                            <span class="stat-label">Best score</span>
+                            <p class="stat-value" th:text="${performance.hasResults ? performance.bestPercent + '%' : '—'}">0%</p>
+                        </article>
+                        <article class="stat-card">
+                            <span class="stat-label">Quizzes passed</span>
+                            <p class="stat-value" th:text="${performance.passed}">0</p>
+                        </article>
+                        <article class="stat-card">
+                            <span class="stat-label">Pass rate</span>
+                            <p class="stat-value" th:text="${performance.hasResults ? performance.passRate + '%' : '—'}">0%</p>
+                        </article>
+                    </div>
+
+                    <div class="table-responsive" th:if="${!attempts.isEmpty()}">
+                        <table class="table app-table align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Quiz</th>
+                                <th scope="col">Submitted</th>
+                                <th scope="col">Score</th>
+                                <th scope="col">Result</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="attempt : ${attempts}">
+                                <td th:text="${attempt.quizTitle}">Quiz</td>
+                                <td class="text-muted-sm"
+                                    th:text="${attempt.submittedAt != null ? #temporals.format(attempt.submittedAt, 'dd MMM yyyy') : 'Not submitted'}">
+                                    —
+                                </td>
+                                <td th:text="${attempt.resultsReleased && attempt.submittedAt != null ? attempt.score + '/' + attempt.maxScore + ' (' + attempt.percentage + '%)' : 'Pending release'}">
+                                    —
+                                </td>
+                                <td>
+                                    <span class="status-pill" th:if="${attempt.resultsReleased && attempt.submittedAt != null}"
+                                          th:classappend="${attempt.statusCssClass}"
+                                          th:text="${attempt.statusLabel}">Passed</span>
+                                    <span class="text-muted-sm" th:unless="${attempt.resultsReleased && attempt.submittedAt != null}">Hidden</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="field-hint" th:if="${attempts.isEmpty()}">No quiz attempts yet.</p>
+                </section>
+
+                <section class="card-panel" aria-labelledby="accountHeading">
+                    <header class="card-panel__head">
+                        <div>
+                            <h2 id="accountHeading">Account</h2>
+                            <p>Sign-in details for this portal</p>
+                        </div>
+                    </header>
+                    <dl class="detail-list">
+                        <div>
+                            <dt>Login email</dt>
+                            <dd th:text="${account.email}">student@example.edu</dd>
+                        </div>
+                        <div>
+                            <dt>Name on account</dt>
+                            <dd th:text="${account.fullName}">Amara Okafor</dd>
+                        </div>
+                        <div>
+                            <dt>Account type</dt>
+                            <dd>Student</dd>
+                        </div>
+                        <div>
+                            <dt>Record updated</dt>
+                            <dd th:text="${student.updatedAt != null ? #temporals.format(student.updatedAt, 'dd MMM yyyy, HH:mm') : '—'}">
+                                01 Jan 2025, 10:00
+                            </dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

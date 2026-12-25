@@ -5,14 +5,14 @@
 services:
   db:
     image: postgres:16-alpine
-    container_name: studentrecords-db
+    container_name: ${EDUVAULT_DB_CONTAINER:-studentrecords-db}
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-studentrecords}
       POSTGRES_USER: ${POSTGRES_USER:-student_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me-local-only}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -27,7 +27,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: studentrecords-app
+    container_name: ${EDUVAULT_APP_CONTAINER:-studentrecords-app}
     restart: unless-stopped
     depends_on:
       db:
@@ -39,13 +39,14 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-change-me-local-only}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@campus.edu}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env}
-      TEACHER_SIGNUP_CODE: "${TEACHER_SIGNUP_CODE:-EduVault-TEACHER-2026}"
+      TEACHER_SIGNUP_CODE: "${TEACHER_SIGNUP_CODE:-}"
       SEED_DEMO_DATA: ${SEED_DEMO_DATA:-false}
       DEMO_DATA_SIZE: ${DEMO_DATA_SIZE:-5000}
+      EXPORT_MAX_ROWS: ${EXPORT_MAX_ROWS:-20000}
       PORT: 8080
     ports:
-      - "${APP_PORT:-8080}:8080"
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
 
 volumes:
   pgdata:
-    name: studentrecords-pgdata
+    name: ${EDUVAULT_VOLUME:-studentrecords-pgdata}

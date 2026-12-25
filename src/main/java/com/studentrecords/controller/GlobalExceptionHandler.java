@@ -60,7 +60,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({DatabaseUnavailableException.class, DataAccessResourceFailureException.class,
             QueryTimeoutException.class, TransientDataAccessException.class, CannotCreateTransactionException.class})
     public Object handleDatabaseUnavailable(RuntimeException ex, HttpServletRequest request) {
-        log.error("Database unavailable while handling {}: {}", request.getRequestURI(), rootMessage(ex));
+        log.error("Database unavailable while handling {}: {}", request.getRequestURI(), ex.getClass().getSimpleName());
         return render(request, HttpStatus.SERVICE_UNAVAILABLE, "Service temporarily unavailable",
                 "The student database cannot be reached right now. Please retry in a moment.",
                 "If this keeps happening, an administrator should check the PostgreSQL connection.");
@@ -68,7 +68,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataAccessException.class)
     public Object handleDataAccess(DataAccessException ex, HttpServletRequest request) {
-        log.error("Database error while handling {}: {}", request.getRequestURI(), rootMessage(ex));
+        log.error("Database error while handling {}: {}", request.getRequestURI(), ex.getClass().getSimpleName());
         return render(request, HttpStatus.INTERNAL_SERVER_ERROR, "The request could not be completed",
                 "The database rejected the operation. Please try again.",
                 "No changes were partially applied; database writes are transactional.");
@@ -79,6 +79,12 @@ public class GlobalExceptionHandler {
         log.warn("Application error while handling {}: {}", request.getRequestURI(), ex.getMessage());
         return render(request, HttpStatus.CONFLICT, "Action not completed", ex.getMessage(),
                 "Review the record and try again.");
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public Object handleMissingPage(HttpServletRequest request) {
+        return render(request, HttpStatus.NOT_FOUND, "Page not found",
+                "This page does not exist.", "Check the address or return to your dashboard.");
     }
 
     @ExceptionHandler(Exception.class)
@@ -107,14 +113,5 @@ public class GlobalExceptionHandler {
     private static boolean wantsJson(HttpServletRequest request) {
         String accept = request.getHeader(HttpHeaders.ACCEPT);
         return accept != null && accept.contains("application/json");
-    }
-
-    private static String rootMessage(Throwable throwable) {
-        Throwable cause = throwable;
-        while (cause.getCause() != null && cause.getCause() != cause) {
-            cause = cause.getCause();
-        }
-        String message = cause.getMessage();
-        return message == null ? cause.getClass().getSimpleName() : message;
     }
 }

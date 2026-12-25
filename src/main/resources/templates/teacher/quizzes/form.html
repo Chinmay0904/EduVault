@@ -86,15 +86,7 @@
                         <p class="field-error" th:if="${#fields.hasErrors('status')}" th:errors="*{status}">Error</p>
                     </div>
 
-                    <div class="field">
-                        <label class="role-option role-option--check">
-                            <input type="checkbox" th:field="*{resultsReleased}">
-                            <span>
-                                <strong>Release results</strong>
-                                <small>Students see scores and answer feedback</small>
-                            </span>
-                        </label>
-                    </div>
+                    <p class="field-hint">Manage result visibility on the quiz details page. Times use the server time zone.</p>
                 </div>
 
                 <div class="filter-actions">

@@ -1,0 +1,17 @@
+    <section th:fragment="identity" xmlns:th="http://www.thymeleaf.org" class="auth-brand" aria-label="EduVault">
+        <div class="wordmark"><img src="/images/vault.svg" width="40" height="40" alt="">EduVault</div>
+        <p>Student records, assessments and academic progress in one place.</p>
+        <svg viewBox="0 0 600 300" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6">
+            <defs>
+                <g id="arch"><path d="M0 280V156a24 24 0 0 1 48 0v124m-42 0V156a18 18 0 0 1 36 0v124M0 178h48M24 132v148"/></g>
+                <g id="wing"><path d="M0 280V104h198m-198 8h198M0 96h198L138 62H60L0 96ZM0 267h198"/>
+                    <use href="#arch" x="18"/><use href="#arch" x="78"/><use href="#arch" x="138"/></g>
+            </defs>
+            <circle cx="300" cy="67" r="54" stroke="#E7C584"/>
+            <use href="#wing"/><use href="#wing" transform="translate(600 0) scale(-1 1)"/>
+            <path fill="#093D32" d="M192 280V90L300 28l108 62v190Z"/>
+            <path d="M180 88l120-70 120 70H180Zm10 10h220M168 280h264m-276 9h288M0 298h600M196 108h208M208 108v172m12 0V108m160 0v172m12 0V108"/>
+            <use href="#arch" x="232"/><use href="#arch" x="320"/>
+            <circle cx="300" cy="63" r="13" stroke="#E7C584"/><path d="M300 54v9l7 4" stroke="#E7C584"/>
+        </svg>
+    </section>

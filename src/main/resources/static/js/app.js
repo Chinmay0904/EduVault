@@ -16,7 +16,7 @@
     function applyCollapsed(collapsed) {
         document.body.classList.toggle('is-sidebar-collapsed', Boolean(collapsed) && isDesktop());
         if (toggle) {
-            toggle.setAttribute('aria-expanded', String(!collapsed));
+            toggle.setAttribute('aria-expanded', String(isDesktop() && !collapsed));
         }
     }
 
@@ -29,7 +29,7 @@
             scrim.classList.remove('is-visible');
         }
         if (toggle) {
-            toggle.setAttribute('aria-expanded', String(!document.body.classList.contains('is-sidebar-collapsed')));
+            toggle.setAttribute('aria-expanded', String(isDesktop() && !document.body.classList.contains('is-sidebar-collapsed')));
         }
     }
 
@@ -180,3 +180,40 @@
         });
     });
 }());
+
+document.querySelector('.side-link.is-active')?.setAttribute('aria-current', 'page');
+const filterButton = document.querySelector('#moreFilters');
+if (filterButton) {
+    const extras = ['registrationNumber', 'firstName', 'lastName', 'email', 'academicYear', 'semester']
+        .map(id => document.getElementById(id));
+    function expand(open) {
+        extras.forEach(input => input.closest('.field').hidden = !open);
+        filterButton.setAttribute('aria-expanded', String(open));
+        filterButton.textContent = open ? 'Fewer filters' : 'More filters';
+    }
+    document.querySelector('#filterForm .filter-actions').prepend(filterButton);
+    filterButton.classList.remove('mb-3');
+    filterButton.onclick = () => expand(filterButton.getAttribute('aria-expanded') !== 'true');
+    expand(extras.some(input => input.value));
+}
+document.querySelectorAll('.student-form, form:has(#prompt), form:has(#title)').forEach(form => {
+    let changed = false;
+    form.addEventListener('input', () => changed = true);
+    form.addEventListener('submit', () => changed = false);
+    window.addEventListener('beforeunload', event => {
+        if (changed) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+    });
+});
+
+// Keep the last directory query in this tab when opening and editing a record.
+if (location.pathname === '/students') {
+    sessionStorage.setItem('directoryQuery', location.search);
+} else if (/^\/students\/\d+/.test(location.pathname)) {
+    const query = sessionStorage.getItem('directoryQuery');
+    if (query) {
+        document.querySelectorAll('main a[href="/students"]').forEach(link => link.search = query);
+    }
+}

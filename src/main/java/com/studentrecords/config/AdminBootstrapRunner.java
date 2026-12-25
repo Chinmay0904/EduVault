@@ -55,6 +55,6 @@ public class AdminBootstrapRunner implements ApplicationRunner {
         user.setRole("ROLE_TEACHER");
         user.setEnabled(true);
         userDao.insert(user);
-        log.info("Created the initial teacher account for {}", user.getEmail());
+        log.info("Created the initial teacher account");
     }
 }

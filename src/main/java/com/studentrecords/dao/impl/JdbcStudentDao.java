@@ -139,10 +139,15 @@ public class JdbcStudentDao implements StudentDao {
 
     @Override
     public String nextRegistrationNumber(int year) {
-        Long next = jdbc.queryForObject("SELECT nextval('student_registration_seq')",
-                new MapSqlParameterSource(), Long.class);
-        long value = next == null ? 1L : next;
-        return String.format("STU-%d-%04d", year, value);
+        // Sequence values are unique across sessions. Skip numbers already assigned by a teacher.
+        while (true) {
+            Long next = jdbc.queryForObject("SELECT nextval('student_registration_seq')",
+                    new MapSqlParameterSource(), Long.class);
+            String number = String.format(java.util.Locale.ROOT, "STU-%d-%04d", year, next);
+            if (findByRegistrationNumber(number).isEmpty()) {
+                return number;
+            }
+        }
     }
 
     @Override
@@ -243,12 +248,12 @@ public class JdbcStudentDao implements StudentDao {
     }
 
     @Override
-    public List<Student> findForExport(StudentFilter filter, int maxRows) {
+    public java.util.stream.Stream<Student> streamForExport(StudentFilter filter, int maxRows) {
         MapSqlParameterSource params = new MapSqlParameterSource();
         QueryParts parts = buildQuery(filter, params);
         params.addValue("limit", maxRows);
         String sql = "SELECT " + SELECT_COLUMNS + FROM_JOIN + parts.whereClause() + orderBy(filter) + " LIMIT :limit";
-        return jdbc.query(sql, params, STUDENT_ROW_MAPPER);
+        return jdbc.queryForStream(sql, params, STUDENT_ROW_MAPPER);
     }
 
     @Override

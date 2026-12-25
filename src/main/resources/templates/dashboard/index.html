@@ -6,7 +6,7 @@
     <aside th:replace="~{fragments/layout :: sidebar('dashboard')}"></aside>
 
     <div class="app-main">
-        <header th:replace="~{fragments/layout :: topbar('Dashboard', 'Live overview of the student database')}"></header>
+        <header th:replace="~{fragments/layout :: topbar('Dashboard', 'Enrollment and assessment overview')}"></header>
 
         <main class="app-content">
             <section class="stat-grid" aria-label="Key figures">
@@ -37,10 +37,10 @@
                         <span class="stat-icon stat-icon--warning">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 1 21h22L12 2Zm1 15h-2v-2h2v2Zm0-4h-2V8h2v5Z"/></svg>
                         </span>
-                        <span class="stat-label">Inactive students</span>
+                        <span class="stat-label">Published quizzes</span>
                     </div>
-                    <p class="stat-value" th:text="${#numbers.formatInteger(stats.inactiveStudents, 1, 'COMMA')}">0</p>
-                    <p class="stat-note">Paused or withdrawn</p>
+                    <p class="stat-value" th:text="${#numbers.formatInteger(summary.publishedQuizzes, 1, 'COMMA')}">0</p>
+                    <p class="stat-note">Across all courses</p>
                 </article>
 
                 <article class="stat-card">
@@ -48,32 +48,11 @@
                         <span class="stat-icon stat-icon--navy">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Zm-8 7v6l8 4 8-4v-6l-8 4-8-4Z"/></svg>
                         </span>
-                        <span class="stat-label">Active courses</span>
+                        <span class="stat-label">Submissions</span>
                     </div>
-                    <p class="stat-value" th:text="${#numbers.formatInteger(stats.totalPrograms, 1, 'COMMA')}">0</p>
-                    <p class="stat-note">Degree programmes on offer</p>
+                    <p class="stat-value" th:text="${#numbers.formatInteger(summary.totalAttempts, 1, 'COMMA')}">0</p>
+                    <p class="stat-note">Completed quiz attempts</p>
                 </article>
-            </section>
-
-            <section class="quick-actions">
-                <a class="quick-action quick-action--primary" th:href="@{/students/new}">
-                    <span class="quick-action__icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/></svg>
-                    </span>
-                    <span>
-                        <strong>Add a student</strong>
-                        <small>Register a new record</small>
-                    </span>
-                </a>
-                <a class="quick-action" th:href="@{/students}">
-                    <span class="quick-action__icon">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v2H3V4Zm0 5h18v2H3V9Zm0 5h18v2H3v-2Zm0 5h12v2H3v-2Z"/></svg>
-                    </span>
-                    <span>
-                        <strong>Browse all records</strong>
-                        <small>Search, filter and export</small>
-                    </span>
-                </a>
             </section>
 
             <div class="dashboard-grid">
@@ -92,7 +71,6 @@
                             <tr>
                                 <th scope="col">Student</th>
                                 <th scope="col">Registration</th>
-                                <th scope="col">Degree</th>
                                 <th scope="col">Status</th>
                                 <th scope="col" class="text-end">Added</th>
                             </tr>
@@ -110,7 +88,6 @@
                                     </div>
                                 </td>
                                 <td class="mono" th:text="${student.registrationNumber}">SR-2024-00001</td>
-                                <td th:text="${student.departmentName}">Bachelor of Engineering (B.E.) / B.Tech</td>
                                 <td>
                                     <span class="status-pill" th:classappend="${student.status.cssClass}"
                                           th:text="${student.status.label}">Active</span>
@@ -132,6 +109,18 @@
                     </div>
                 </section>
 
+                <div class="dashboard-side">
+                <section class="card-panel">
+                    <header class="card-panel__head">
+                        <h2>Quiz activity</h2>
+                        <a th:href="@{/teacher/quizzes}">All quizzes</a>
+                    </header>
+                    <p class="p-4" th:if="${activity.isEmpty()}">Submitted quizzes will appear here.</p>
+                    <a class="activity" th:each="item : ${activity}" th:href="@{/teacher/quizzes/attempts/{id}(id=${item.id})}">
+                        <span><strong th:text="${item.studentName}"></strong><small th:text="${item.quizTitle}"></small></span>
+                        <span class="mono" th:text="${item.submitted ? item.score + ' / ' + item.maxScore : 'Started'}"></span>
+                    </a>
+                </section>
                 <section class="card-panel" aria-labelledby="deptHeading">
                     <header class="card-panel__head">
                         <div>
@@ -189,6 +178,7 @@
                     </div>
                 </section>
 
+                </div>
                 <section class="card-panel card-panel--info" aria-labelledby="qualityHeading">
                     <header class="card-panel__head">
                         <div>

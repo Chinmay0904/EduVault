@@ -4,28 +4,14 @@
 <body class="auth-body">
 
 <main class="auth-shell">
-    <section class="auth-brand" aria-hidden="true">
-        <div class="auth-brand__inner">
-            <span class="brand-mark brand-mark--light">EV</span>
-            <h1>EduVault</h1>
-            <p class="auth-brand__sub">Student Records &amp; Query Engine</p>
-            <p>One workspace for teachers and their students. Teachers maintain records and
-                assessments; students sign in to see their own results.</p>
-            <ul class="auth-features">
-                <li><span class="dot"></span> Server-side search, sorting and pagination</li>
-                <li><span class="dot"></span> Normalized academic data model</li>
-                <li><span class="dot"></span> Timed quizzes with private results</li>
-            </ul>
-        </div>
-        <p class="auth-brand__foot">Teachers &amp; students</p>
-    </section>
+    <section th:replace="~{auth/brand :: identity}"></section>
 
     <section class="auth-panel">
         <div class="auth-card">
             <header class="auth-card__head">
-                <span class="eyebrow">Secure access</span>
-                <h2>Sign in</h2>
-                <p>Use your teacher or student account to continue.</p>
+
+                <h1>Welcome back</h1>
+                <p>Sign in with your teacher or student account.</p>
             </header>
 
             <div class="alert alert-success" th:if="${registeredMessage}" role="status">
@@ -74,7 +60,7 @@
 
             <p class="auth-alt">
                 New here?
-                <a th:href="@{/register}">Create a student account</a>
+                <a th:href="@{/register}">Create an account</a>
             </p>
         </div>
     </section>

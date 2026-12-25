@@ -6,3 +6,8 @@ target/
 .env
 *.log
 README.md
+
+.env.*
+.cloud-attachments/
+.freebuff/
+docs/

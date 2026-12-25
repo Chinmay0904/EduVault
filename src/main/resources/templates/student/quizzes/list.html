@@ -55,6 +55,13 @@
                 <h3>No quizzes are open right now</h3>
                 <p>When a teacher publishes a quiz inside its window, it will appear here.</p>
             </div>
+            <section class="card-panel mt-4" th:unless="${upcoming.isEmpty()}">
+                <header class="card-panel__head"><h2>Upcoming quizzes</h2></header>
+                <div class="activity" th:each="scheduled : ${upcoming}">
+                    <strong th:text="${scheduled.title}"></strong>
+                    <time th:text="${#temporals.format(scheduled.opensAt, 'dd MMM yyyy, HH:mm')}"></time>
+                </div>
+            </section>
         </main>
     </div>
 </div>

@@ -9,6 +9,7 @@ import com.studentrecords.model.QuizQuestion;
 import com.studentrecords.model.QuizStat;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /** Persistence contract for quizzes and student attempts. */
@@ -43,6 +44,8 @@ public interface QuizDao {
     int countQuestions(long quizId);
 
     /** Published quizzes inside their availability window that have at least one question. */
+    List<Quiz> findUpcoming();
+
     List<Quiz> findAvailable();
 
     Optional<Quiz> findAvailableById(long quizId);
@@ -72,5 +75,19 @@ public interface QuizDao {
 
     ClassSummary findClassSummary();
 
-    PerformanceSummary findStudentPerformance(long studentId);
+    PerformanceSummary findStudentPerformance(long studentId, boolean releasedOnly);
+
+    boolean hasAttempts(long quizId);
+
+    void lockQuiz(long quizId);
+
+    Map<Long, String> drafts(long attemptId);
+
+    int saveDraft(long attemptId, long questionId, String choice);
+
+    void clearDrafts(long attemptId);
+
+    void updateAward(long attemptId, long questionId, int marks);
+
+    void updateGrade(long attemptId, int score, boolean passed);
 }

@@ -17,7 +17,6 @@ import com.studentrecords.model.QuizQuestion;
 import com.studentrecords.model.QuizStat;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -64,14 +63,18 @@ public class QuizService {
             throw new BusinessValidationException("status", "Add at least one question before publishing.");
         }
         long id = quizDao.insert(quiz);
-        log.info("Created quiz id={} title={}", id, quiz.getTitle());
+        log.info("Created quiz id={}", id);
         return id;
     }
 
     @Transactional
     public void updateQuiz(long quizId, QuizForm form) {
+        quizDao.lockQuiz(quizId);
         validateWindow(form);
         Quiz quiz = requireQuiz(quizId);
+        if (quizDao.hasAttempts(quizId) && form.getPassingScore() != quiz.getPassingScore()) {
+            throw new BusinessValidationException("passingScore", "Passing score is fixed after the first attempt.");
+        }
         form.applyTo(quiz);
         quiz.setTotalMarks(quizDao.sumQuestionMarks(quizId));
         validatePassingScore(quiz, quiz.getTotalMarks());
@@ -107,6 +110,7 @@ public class QuizService {
 
     @Transactional
     public long addQuestion(long quizId, QuestionForm form) {
+        checkQuestionsEditable(quizId);
         requireQuiz(quizId);
         QuizQuestion question = form.toQuestion();
         question.setQuizId(quizId);
@@ -119,6 +123,7 @@ public class QuizService {
 
     @Transactional
     public void updateQuestion(long quizId, long questionId, QuestionForm form) {
+        checkQuestionsEditable(quizId);
         QuizQuestion question = requireQuestion(quizId, questionId);
         form.applyTo(question);
         quizDao.updateQuestion(question);
@@ -127,16 +132,20 @@ public class QuizService {
 
     @Transactional
     public void deleteQuestion(long quizId, long questionId) {
+        checkQuestionsEditable(quizId);
         requireQuestion(quizId, questionId);
         quizDao.deleteQuestion(questionId);
         afterQuestionChange(quizId);
     }
 
-    /** Recalculates total marks and refuses to leave a passing score above the maximum. */
+    /** Drafts can grow one question at a time. Published quizzes must remain gradable. */
     private void afterQuestionChange(long quizId) {
         quizDao.syncTotalMarks(quizId);
         Quiz quiz = requireQuiz(quizId);
-        if (quiz.getTotalMarks() > 0 && quiz.getPassingScore() > quiz.getTotalMarks()) {
+        if (quiz.isPublished() && quiz.getTotalMarks() == 0) {
+            throw new BusinessValidationException("status", "Close the quiz before removing its last question.");
+        }
+        if (quiz.isPublished() && quiz.getPassingScore() > quiz.getTotalMarks()) {
             throw new BusinessValidationException("passingScore",
                     "Passing score cannot exceed the quiz total of " + quiz.getTotalMarks() + " marks.");
         }
@@ -144,6 +153,7 @@ public class QuizService {
 
     @Transactional
     public void publish(long quizId) {
+        quizDao.lockQuiz(quizId);
         Quiz quiz = requireQuiz(quizId);
         int questionCount = quizDao.countQuestions(quizId);
         if (questionCount == 0) {
@@ -162,6 +172,7 @@ public class QuizService {
 
     @Transactional
     public void close(long quizId) {
+        quizDao.lockQuiz(quizId);
         Quiz quiz = requireQuiz(quizId);
         quiz.setStatus("CLOSED");
         quizDao.update(quiz);
@@ -169,9 +180,15 @@ public class QuizService {
 
     @Transactional
     public void setResultsReleased(long quizId, boolean released) {
+        quizDao.lockQuiz(quizId);
         Quiz quiz = requireQuiz(quizId);
         quiz.setResultsReleased(released);
         quizDao.update(quiz);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Quiz> upcomingQuizzes() {
+        return quizDao.findUpcoming();
     }
 
     @Transactional(readOnly = true)
@@ -208,6 +225,7 @@ public class QuizService {
      */
     @Transactional
     public QuizAttempt startAttempt(long quizId, long studentId) {
+        quizDao.lockQuiz(quizId);
         Quiz quiz = requireAvailableQuiz(quizId);
         var existing = quizDao.findAttempt(quizId, studentId);
         if (existing.isPresent()) {
@@ -222,14 +240,52 @@ public class QuizService {
         attempt.setStudentId(studentId);
         attempt.setDeadlineAt(LocalDateTime.now().plusMinutes(quiz.getDurationMinutes()));
         attempt.setMaxScore(total);
-        try {
-            long id = quizDao.insertAttempt(attempt);
-            attempt.setId(id);
-            return attempt;
-        } catch (DuplicateKeyException ex) {
-            // Two tabs started at once: return the attempt that won the unique constraint.
-            return quizDao.findAttempt(quizId, studentId)
-                    .orElseThrow(() -> new IllegalStateException("Attempt disappeared after duplicate key", ex));
+        attempt.setId(quizDao.insertAttempt(attempt));
+        return attempt;
+    }
+
+    @Transactional
+    public boolean saveDraft(long attemptId, long studentId, long questionId, String choice) {
+        QuizAttempt attempt = attemptForStudent(attemptId, studentId);
+        String option = normalize(choice);
+        return option != null && !attempt.isSubmitted() && !attempt.isExpired()
+                && quizDao.saveDraft(attemptId, questionId, option) == 1;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<Long, String> drafts(long attemptId, long studentId) {
+        attemptForStudent(attemptId, studentId);
+        return quizDao.drafts(attemptId);
+    }
+
+    @Transactional
+    public void grade(long attemptId, Map<String, String> fields) {
+        QuizAttempt attempt = attemptForTeacher(attemptId);
+        quizDao.lockQuiz(attempt.getQuizId());
+        Quiz quiz = requireQuiz(attempt.getQuizId());
+        if (!attempt.isSubmitted() || quiz.isResultsReleased()) {
+            throw new BusinessValidationException("grade", "Only submitted, unreleased work can be graded.");
+        }
+        int total = 0;
+        for (QuizAnswer answer : answers(attemptId)) {
+            String value = fields.get("marks_" + answer.getQuestionId());
+            if (value == null || !value.matches("[0-9]{1,3}") || Integer.parseInt(value) > answer.getMarks()) {
+                throw new BusinessValidationException("grade", "Enter whole marks from zero to each question maximum.");
+            }
+            int marks = Integer.parseInt(value);
+            quizDao.updateAward(attemptId, answer.getQuestionId(), marks);
+            total += marks;
+        }
+        if (total > attempt.getMaxScore()) {
+            throw new BusinessValidationException("grade", "Total exceeds the attempt maximum.");
+        }
+        quizDao.updateGrade(attemptId, total, total >= quiz.getPassingScore());
+    }
+
+    private void checkQuestionsEditable(long quizId) {
+        quizDao.lockQuiz(quizId);
+        if (quizDao.hasAttempts(quizId)) {
+            throw new BusinessValidationException("status", "Questions are locked after the first attempt.");
         }
     }
 
@@ -240,7 +296,7 @@ public class QuizService {
 
     /**
      * Grades the submitted options, stores one answer row per question and closes the attempt.
-     * A late request beyond the grace period is graded with no answers selected.
+     * A late request beyond the grace period is graded only from previously saved drafts.
      */
     @Transactional
     public QuizAttempt submitAttempt(long attemptId, long studentId, Map<Long, String> selectedOptions) {
@@ -253,9 +309,11 @@ public class QuizService {
         boolean late = LocalDateTime.now().isAfter(attempt.getDeadlineAt().plusSeconds(SUBMISSION_GRACE_SECONDS));
 
         List<QuizAnswer> answers = new ArrayList<>();
+        Map<Long, String> saved = quizDao.drafts(attemptId);
         int score = 0;
         for (QuizQuestion question : questions) {
-            String selected = late ? null : normalize(selectedOptions.get(question.getId()));
+            String selected = late || !selectedOptions.containsKey(question.getId())
+                    ? saved.get(question.getId()) : normalize(selectedOptions.get(question.getId()));
             boolean correct = selected != null && selected.equals(question.getCorrectOption());
             int awarded = correct ? question.getMarks() : 0;
             score += awarded;
@@ -275,7 +333,8 @@ public class QuizService {
             return attemptForStudent(attemptId, studentId);
         }
         quizDao.insertAnswers(attemptId, answers);
-        log.info("Graded quiz attempt id={} score={}/{} passed={}", attemptId, score, maxScore, passed);
+        quizDao.clearDrafts(attemptId);
+        log.info("Graded quiz attempt id={}", attemptId);
         return attemptForStudent(attemptId, studentId);
     }
 
@@ -290,8 +349,13 @@ public class QuizService {
     }
 
     @Transactional(readOnly = true)
+    public PerformanceSummary teacherPerformance(long studentId) {
+        return quizDao.findStudentPerformance(studentId, false);
+    }
+
+    @Transactional(readOnly = true)
     public PerformanceSummary performance(long studentId) {
-        PerformanceSummary summary = quizDao.findStudentPerformance(studentId);
+        PerformanceSummary summary = quizDao.findStudentPerformance(studentId, true);
         return summary == null ? PerformanceSummary.empty() : summary;
     }
 

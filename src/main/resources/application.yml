@@ -8,7 +8,10 @@ spring:
     username: ${SPRING_DATASOURCE_USERNAME:student_admin}
     password: ${SPRING_DATASOURCE_PASSWORD:change-me-local-only}
     driver-class-name: org.postgresql.Driver
+    # Read exports in batches when a transaction holds the cursor open.
     hikari:
+      data-source-properties:
+        defaultRowFetchSize: 256
       pool-name: student-records-pool
       maximum-pool-size: ${DB_POOL_SIZE:20}
       minimum-idle: 5
@@ -60,7 +63,7 @@ app:
     # Intentionally empty: production must supply ADMIN_PASSWORD explicitly.
     password: ${ADMIN_PASSWORD:}
   # Fixed invite code for teacher self-registration. Share it with staff only.
-  teacher-signup-code: "${TEACHER_SIGNUP_CODE:-EduVault-TEACHER-2026}"
+  teacher-signup-code: "${TEACHER_SIGNUP_CODE:}"
   seed-demo-data: ${SEED_DEMO_DATA:false}
   demo-data-size: ${DEMO_DATA_SIZE:5000}
   benchmark:

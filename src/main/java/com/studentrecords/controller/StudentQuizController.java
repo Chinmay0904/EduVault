@@ -9,6 +9,7 @@ import com.studentrecords.model.QuizAttempt;
 import com.studentrecords.model.QuizQuestion;
 import com.studentrecords.model.Student;
 import com.studentrecords.service.QuizService;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -56,6 +57,7 @@ public class StudentQuizController {
                 .limit(5)
                 .toList();
         model.addAttribute("student", student);
+        model.addAttribute("upcoming", quizService.upcomingQuizzes());
         model.addAttribute("quizzes", quizzes);
         model.addAttribute("attempts", attempts);
         model.addAttribute("attemptByQuiz", attemptByQuiz);
@@ -71,6 +73,7 @@ public class StudentQuizController {
         List<QuizAttempt> attempts = quizService.attemptsForStudent(student.getId());
         Map<Long, QuizAttempt> attemptByQuiz = new LinkedHashMap<>();
         attempts.forEach(attempt -> attemptByQuiz.put(attempt.getQuizId(), attempt));
+        model.addAttribute("upcoming", quizService.upcomingQuizzes());
         model.addAttribute("quizzes", quizzes);
         model.addAttribute("attempts", attempts);
         model.addAttribute("attemptByQuiz", attemptByQuiz);
@@ -116,8 +119,16 @@ public class StudentQuizController {
         model.addAttribute("attempt", attempt);
         model.addAttribute("quiz", quiz);
         model.addAttribute("questions", questions);
+        model.addAttribute("drafts", quizService.drafts(id, student.getId()));
         model.addAttribute("remainingSeconds", remaining);
         return "student/quizzes/take";
+    }
+
+    @PostMapping("/attempts/{id}/draft")
+    public ResponseEntity<Void> draft(@PathVariable long id, @RequestParam long question,
+                                                               @RequestParam String choice, Authentication authentication) {
+        boolean saved = quizService.saveDraft(id, currentStudent(authentication).getId(), question, choice);
+        return ResponseEntity.status(saved ? 204 : 409).build();
     }
 
     @PostMapping("/attempts/{id}/submit")

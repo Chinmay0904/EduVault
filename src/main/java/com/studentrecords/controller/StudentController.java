@@ -137,7 +137,7 @@ public class StudentController {
     @GetMapping("/{id}")
     public String view(@PathVariable long id, Model model) {
         model.addAttribute("student", studentService.requireStudent(id));
-        model.addAttribute("performance", quizService.performance(id));
+        model.addAttribute("performance", quizService.teacherPerformance(id));
         return "students/view";
     }
 

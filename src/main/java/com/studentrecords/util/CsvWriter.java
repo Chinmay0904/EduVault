@@ -30,8 +30,8 @@ public final class CsvWriter {
             return "";
         }
         String safe = value;
-        char first = safe.charAt(0);
-        if (first == '=' || first == '+' || first == '@') {
+        String trimmed = value.stripLeading();
+        if (!trimmed.isEmpty() && "=+-@".indexOf(trimmed.charAt(0)) >= 0) {
             safe = "'" + safe;
         }
         if (safe.indexOf('"') >= 0) {

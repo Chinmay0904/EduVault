@@ -41,7 +41,7 @@
                         <span class="stat-label">Open quizzes</span>
                     </div>
                     <p class="stat-value" th:text="${quizzes.size()}">0</p>
-                    <p class="stat-note">Ready to start now</p>
+                    <p class="stat-note">Within the availability window</p>
                 </article>
 
                 <article class="stat-card">
@@ -49,10 +49,10 @@
                         <span class="stat-icon stat-icon--navy">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10h4v10H4Zm6 0V4h4v16h-4Zm6 0v-7h4v7h-4Z"/></svg>
                         </span>
-                        <span class="stat-label">Attempts</span>
+                        <span class="stat-label">Released results</span>
                     </div>
                     <p class="stat-value" th:text="${performance.attempts}">0</p>
-                    <p class="stat-note">Quizzes you have opened</p>
+                    <p class="stat-note">Scores shared by your teacher</p>
                 </article>
 
                 <article class="stat-card">
@@ -198,6 +198,13 @@
                     </div>
                 </section>
             </div>
+            <section class="card-panel mt-4" th:unless="${upcoming.isEmpty()}">
+                <header class="card-panel__head"><h2>Upcoming quizzes</h2></header>
+                <div class="activity" th:each="scheduled : ${upcoming}">
+                    <strong th:text="${scheduled.title}"></strong>
+                    <time th:text="${#temporals.format(scheduled.opensAt, 'dd MMM yyyy, HH:mm')}"></time>
+                </div>
+            </section>
         </main>
     </div>
 </div>

@@ -1,167 +1,147 @@
 # EduVault
 
-**A student records and quiz engine written in Java.**
+EduVault is a Java web application where teachers manage student records and quizzes, and students track their academic progress.
 
-Java 21 · Spring Boot 3.5 · Spring MVC · JDBC · PostgreSQL · Thymeleaf · Maven
+## 1. Problem Statement
 
-EduVault is a Java web application for a college. Teachers keep the student
-registry and run quizzes. Students sign in, update their profile, take a quiz
-and read their result. The server is plain Java: Spring MVC controllers, service
-classes, JDBC data access objects and Flyway SQL. There is no ORM.
+A college may keep contact details in spreadsheets, attendance lists in folders and quiz scores in separate files. Finding a student takes time. Copies can disagree. Teachers also spend time matching submissions to students and sharing results privately. EduVault links each attempt to a student record and gives each person a separate sign-in.
 
-## Java architecture
+## 2. Project Purpose
 
-| Layer | Java classes | What it does |
-| --- | --- | --- |
-| Entry point | `StudentRecordsApplication` | Starts Spring Boot |
-| Web | `controller/` (`@Controller` classes) | Maps URLs, validates forms, picks the view |
-| Rules | `service/` | Business rules, grading, CSV and PDF export, demo data |
-| Data | `dao/` + `dao/impl/` | SQL through `NamedParameterJdbcTemplate`, no ORM |
-| Model | `model/` + `dto/` | Records and form objects |
-| Security | `security/`, `config/SecurityConfig` | Login, roles, redirects |
-| Errors | `GlobalExceptionHandler` | Friendly pages or RFC 7807 JSON |
+**Teachers**
 
-- Security: BCrypt passwords, CSRF on every write, roles checked on the server.
-- Data rules: the sort column comes from the `SortField` allowlist, and all
-  values are bound parameters.
-- Migrations: `src/main/resources/db/migration/V1`–`V7`.
-- Tests: JUnit 5, Spring Boot Test, Mockito and Testcontainers.
+- Add, find, edit and delete student records. Export matching rows for reports.
+- Write timed quizzes, review automatic grades, adjust marks and release feedback.
 
-## What it does
+**Students**
 
-**For teachers**
+- Register, check academic details and update contact information.
+- Take available quizzes and view their own released results.
 
-- Dashboard with live counts and charts.
-- Add, edit, view and delete student records. The server checks 16 fields.
-- Search, filter, sort and page through large lists in SQL.
-- Build quizzes with questions, marks, a time limit and a date window.
-- Grade attempts, release results and read class analytics.
-- Export as CSV or PDF.
+![Teacher dashboard](docs/screenshots/dashboard.jpg)
 
-**For students**
+[More screens](docs/screenshots/) · [Interview questions](docs/INTERVIEW_PREP.md)
 
-- Sign up without a teacher. The app makes the record and a number
-  (`STU-YYYY-####`).
-- Open a personal dashboard with their details, open quizzes and scores.
-- See their own profile and change contact details.
-- Take a published quiz once, with a server-side timer.
-- See results only after the teacher releases them.
+## 3. How It Works
 
-Each role has its own start page: teachers land on `/dashboard`, students on
-`/student/dashboard`. A student who opens a teacher page goes back to the
-student area. The EduVault logo at the top left always opens the start page for
-the signed-in role.
+A teacher can add a student before the student creates a login. A student can also sign up independently.
 
-## Run it with Docker
-
-You need Docker Desktop.
-
-```bash
-cp .env.example .env      # then set a strong ADMIN_PASSWORD
-docker compose up --build
+```mermaid
+flowchart LR
+  A[Teacher signs in] --> B[Add student] --> C[Save record] --> D[Find or update] --> E[Export]
+  F[Create quiz] --> G[Publish] --> H[Student attempts] --> I[Review] --> J[Release] --> K[View result]
+  L[Register] --> M[Create or link student ID] --> N[Save account] --> O[Student dashboard]
 ```
 
-Open <http://127.0.0.1:8080> and sign in with `ADMIN_EMAIL` and
-`ADMIN_PASSWORD` from `.env`. Set `APP_PORT` in `.env` if that port is busy.
+## 4. Technology Stack
 
-## Run it without Docker
+| Technology | Why it is used |
+|---|---|
+| Java 21 | Runs the business rules |
+| Spring Boot 3.5.3 and MVC | Start the server and handle web requests |
+| Spring Security | Checks passwords and permissions |
+| Spring JDBC | Runs SQL with named parameters |
+| PostgreSQL 16 | Stores linked records |
+| Flyway | Applies database changes in order |
+| Thymeleaf, Bootstrap, CSS and JavaScript | Build interactive HTML pages |
+| OpenPDF | Produces printable reports |
+| Maven and Docker Compose | Build and run the application |
 
-You need **JDK 21 or newer** and a PostgreSQL 16 database.
+## 5. Architecture
 
-```bash
-export JAVA_HOME="/path/to/jdk-21"          # JDK 21+
-export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:5432/studentrecords"
-export SPRING_DATASOURCE_USERNAME="student_admin"
-export SPRING_DATASOURCE_PASSWORD="change-me-local-only"
-export ADMIN_EMAIL="admin@campus.edu"
-export ADMIN_PASSWORD="Admin@12345"
-./mvnw spring-boot:run
+Browser → Controller → Service → DAO → Database
+
+When a teacher searches, `StudentController` receives the filters. `StudentService` checks them. A DAO is a class or interface responsible for database operations. Here, `JdbcStudentDao` asks PostgreSQL for matching rows and a count. Thymeleaf turns the result into an HTML table.
+
+## 6. Important Project Logic
+
+- **Login** uses BCrypt password hashes. Spring Security checks the role on each protected route. Teachers start at `/dashboard` and students at `/student/dashboard`.
+- **Registration** checks email and date of birth before linking an existing student. For a new record, a PostgreSQL sequence supplies the number in `STU-YYYY-####`. A transaction makes the record and login succeed or fail together.
+- **CRUD** means Create, Read, Update and Delete. Student forms check required fields, dates and the course's degree. Deleting a student also removes their login and attempts.
+- **Search** combines text and academic filters. Only approved columns can control sorting. Pagination means displaying a limited number of rows per page. SQL uses a second sort key, the record ID, to break ties.
+- **Timing** starts when a student begins. Refreshing restores saved choices and keeps the same deadline. After a 60-second submission grace period, only saved choices count.
+- **Grading** compares each selection with the answer key. Teachers can adjust marks within each question's limit. Release makes scores and feedback visible for that quiz.
+- **Exports** use the current filters across pages. CSV is for spreadsheets and PDF is for printing. The default limit is 20,000 student rows.
+
+## 7. Database
+
+| Table | What it stores |
+|---|---|
+| app_users | Login, role and optional student link |
+| departments, programs | Degrees and their courses |
+| students | Identity, contact details and course |
+| quizzes, quiz_questions | Settings, questions, choices and keys |
+| quiz_attempts | One attempt per student and quiz |
+| quiz_drafts, quiz_answers | Saved choices and final graded answers |
+
+## 8. How to Run the Project
+
+Install Git and Docker Desktop with Linux containers. For a fresh checkout in PowerShell, run
+
+```powershell
+git clone -b feat/eduvault-professional-redesign https://github.com/Chinmay0904/EduVault.git
+Set-Location EduVault
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
 ```
 
-Build a jar with `./mvnw clean package`, then run
-`java -jar target/student-records-engine.jar`.
+Set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` before first startup. Use the same private database password for `POSTGRES_PASSWORD` and `SPRING_DATASOURCE_PASSWORD`. Leave `TEACHER_SIGNUP_CODE` blank to close teacher registration. For local HTTP use `dev`. Production requires HTTPS. Change `APP_PORT` and `POSTGRES_PORT` if needed.
 
-If Maven stops with a `release 21` error, `JAVA_HOME` points at an older JDK.
-
-## Screenshots
-
-| Teacher dashboard | Student records |
-| --- | --- |
-| ![Teacher dashboard](docs/screenshots/teacher_dashboard.jpg) | ![Student records](docs/screenshots/student_records.jpg) |
-
-| Quiz builder | Class analytics |
-| --- | --- |
-| ![Quiz builder](docs/screenshots/quiz_creation.jpg) | ![Class analytics](docs/screenshots/analytics.jpg) |
-
-| Sign in | Student profile |
-| --- | --- |
-| ![Sign in](docs/screenshots/login_page.jpg) | ![Student profile](docs/screenshots/student_profile.jpg) |
-
-More images are in `docs/screenshots/`.
-
-## Accounts
-
-Open `/register` from the sign-in page.
-
-- **Student**: public sign-up with a date of birth. The app makes the record.
-- **Teacher**: needs the code in `TEACHER_SIGNUP_CODE`
-  (default `EduVault-TEACHER-2026`). A blank code closes teacher sign-up.
-- The first teacher comes from `ADMIN_EMAIL` and `ADMIN_PASSWORD` on first start.
-
-## Tests
-
-```bash
-./mvnw test          # unit tests, no database needed
+```powershell
+docker compose up --build -d
+docker compose ps
 ```
 
-The suite has **68 tests**: service rules, registration, search SQL, grading,
-security and page flows. Integration tests need PostgreSQL:
+Open [EduVault](http://127.0.0.1:8080) using your chosen app port. Sign in with the first teacher account or choose **Create an account** for students. Changing the environment later does not reset existing passwords.
 
-```bash
-TEST_DB_URL="jdbc:postgresql://localhost:55432/studentrecords_test" \
-TEST_DB_USER="student_admin" \
-TEST_DB_PASSWORD="change-me-local-only" \
-./mvnw test
+```powershell
+docker compose stop
 ```
 
-## Project layout
+Alternatively install JDK 21, start only the database and run Maven. This example assumes the sample database name and user.
 
-```
-src/main/java/com/studentrecords
-├── config/       security, settings, first-teacher setup
-├── controller/   web pages
-├── dao/          JDBC queries and the sort allowlist
-├── dto/          forms, filters, paging
-├── model/        data classes
-├── security/     login lookup, role redirects
-├── service/      rules, exports, demo data
-└── util/         SQL, CSV, paging helpers
+```powershell
+docker compose up -d db
+$env:SPRING_DATASOURCE_URL='jdbc:postgresql://127.0.0.1:5432/studentrecords'
+$env:SPRING_DATASOURCE_USERNAME='student_admin'
+$env:SPRING_DATASOURCE_PASSWORD=Read-Host 'Database password' -MaskInput
+$env:ADMIN_EMAIL=Read-Host 'Teacher email'
+$env:ADMIN_PASSWORD=Read-Host 'Teacher password' -MaskInput
+.\mvnw.cmd spring-boot:run
 ```
 
-## Settings
+Use PowerShell 7 for masked input. Press Ctrl+C to stop Maven.
 
-| Variable | Default | Use |
-| --- | --- | --- |
-| `APP_PORT` | `8080` | Host port for the app |
-| `POSTGRES_PORT` | `5432` | Host port for PostgreSQL |
-| `SPRING_PROFILES_ACTIVE` | `prod` (Docker), `dev` (local) | Settings profile |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | `admin@campus.edu` / empty | First teacher |
-| `TEACHER_SIGNUP_CODE` | `EduVault-TEACHER-2026` | Code for teacher sign-up |
-| `SEED_DEMO_DATA` | `false` | Add 5,000 sample students on first start |
-| `EXPORT_MAX_ROWS` | `20000` | Limit for CSV export |
+## 9. How to Test
 
-Keep secrets in `.env` (not in Git) or in your host's secret store.
+Unit tests check rules in isolation. Integration tests run real SQL. With Docker running, Testcontainers creates a disposable database. Alternatively set `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD` for a **dedicated empty test database**. Tests delete rows.
 
-## Speed
-
-The benchmark seeds 5,000 records. Median times on a local PostgreSQL 16:
-
-| Query | Median |
-| --- | --- |
-| First page, sorted | 8.45 ms |
-| Filtered search (degree + status + text) | 30.56 ms |
-| Deep page (offset 3,980) | 19.44 ms |
-
-```bash
-./mvnw test -Pperf -Dtest=StudentSearchBenchmarkTest
+```powershell
+.\mvnw.cmd clean test
+.\mvnw.cmd clean verify
+.\mvnw.cmd test -Pperf "-Dtest=StudentSearchBenchmarkTest"
 ```
+
+## 10. How to Explain This Project in an Interview
+
+“I built EduVault to bring student records and assessments into one college application. I used Java and Spring Boot for the backend, PostgreSQL for storage and Thymeleaf for the pages. Teachers can manage records, combine filters and export reports. I wrote the SQL using JDBC so I could understand how searches and pagination work. Students can register and take a timed quiz. The server stores their deadline and grades their answers. A teacher reviews the submission and decides when to release the result. Spring Security separates teacher and student access, and the application checks who owns each attempt.”
+
+## 11. One-Minute Revision
+
+| Topic | Answer |
+|---|---|
+| Project | EduVault |
+| Problem | Scattered records and manual grading |
+| Purpose | Manage students and assessments together |
+| Language | Java 21 |
+| Backend | Spring Boot, MVC and JDBC |
+| Frontend | Thymeleaf, CSS and JavaScript |
+| Database | PostgreSQL with Flyway |
+| Architecture | Controller → Service → DAO |
+| Authentication | Spring Security and BCrypt |
+| CRUD | Create, read, update, delete |
+| Search | Bound SQL values and approved sorts |
+| Pagination | LIMIT and OFFSET |
+| Quiz | Create → Publish → Attempt → Review |
+| Result | Teacher releases scores |
+| Start | docker compose up --build -d |

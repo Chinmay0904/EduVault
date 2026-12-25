@@ -30,6 +30,8 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import org.springframework.web.bind.annotation.RequestParam;
+import java.util.Map;
 
 /** Teacher-only quiz workspace at /teacher/quizzes. */
 @Controller
@@ -258,6 +260,19 @@ public class TeacherQuizController {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }
         return "redirect:/teacher/quizzes/" + id;
+    }
+
+    @PostMapping("/attempts/{attemptId}/grade")
+    public String grade(@PathVariable long attemptId,
+                        @RequestParam Map<String, String> fields,
+                        RedirectAttributes redirect) {
+        try {
+            quizService.grade(attemptId, fields);
+            redirect.addFlashAttribute("successMessage", "Grade saved.");
+        } catch (BusinessValidationException ex) {
+            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/teacher/quizzes/attempts/" + attemptId;
     }
 
     @GetMapping("/attempts/{attemptId}")

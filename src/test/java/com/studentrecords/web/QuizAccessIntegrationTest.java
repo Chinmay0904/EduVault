@@ -15,7 +15,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
+import com.studentrecords.exception.BusinessValidationException;
+import com.studentrecords.exception.QuizNotFoundException;
+
+import java.util.Map;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -120,7 +126,64 @@ class QuizAccessIntegrationTest extends AbstractPostgresTest {
                 .andExpect(content().string(containsString("Question feedback")))
                 .andExpect(content().string(containsString("Correct")));
 
-        org.assertj.core.api.Assertions.assertThat(studentOne).isNotEqualTo(studentTwo);
+        assertThat(studentOne).isNotEqualTo(studentTwo);
+    }
+
+    @Test
+    void draftsSurviveRefreshAndOnlyReleasedGradesAffectPerformance() {
+        long quiz = publishedQuiz();
+        long student = studentWithAccount("draft@example.edu");
+        long question = quizService.questions(quiz).getFirst().getId();
+        var attempt = quizService.startAttempt(quiz, student);
+        long id = attempt.getId();
+        assertThat(quizService.saveDraft(id, student, question, "A")).isTrue();
+        assertThat(quizService.startAttempt(quiz, student).getId()).isEqualTo(id);
+        assertThat(quizService.drafts(id, student)).containsEntry(question, "A");
+        quizService.submitAttempt(id, student, Map.of());
+        assertThat(quizService.submitAttempt(id, student, Map.of(question, "B")).getScore()).isEqualTo(2);
+        assertThat(quizService.performance(student).isHasResults()).isFalse();
+        assertThatThrownBy(() -> quizService.grade(id, Map.of("marks_" + question, "3")))
+                .isInstanceOf(BusinessValidationException.class);
+        quizService.grade(id, Map.of("marks_" + question, "1"));
+        quizService.setResultsReleased(quiz, true);
+        assertThat(quizService.performance(student).getAveragePercent()).isEqualTo(50);
+        assertThat(quizService.saveDraft(id, student, question, "B")).isFalse();
+    }
+
+    @Test
+    void lateChoicesCannotReplaceSavedAnswers() {
+        long quiz = publishedQuiz();
+        long student = studentWithAccount("timeout@example.edu");
+        long question = quizService.questions(quiz).getFirst().getId();
+        long id = quizService.startAttempt(quiz, student).getId();
+        quizService.saveDraft(id, student, question, "B");
+        jdbcTemplate.update("UPDATE quiz_attempts SET deadline_at=now()-interval '1 hour' WHERE id=?", id);
+        assertThat(quizService.saveDraft(id, student, question, "A")).isFalse();
+        assertThat(quizService.submitAttempt(id, student, Map.of(question, "A")).getScore()).isZero();
+    }
+
+    @Test
+    void concurrentStartsShareOneAttemptAndQuestionsStayFixed() throws Exception {
+        long quiz = publishedQuiz();
+        long student = studentWithAccount("parallel@example.edu");
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var first = pool.submit(() -> quizService.startAttempt(quiz, student));
+            var second = pool.submit(() -> quizService.startAttempt(quiz, student));
+            assertThat(first.get().getId()).isEqualTo(second.get().getId());
+        }
+        long question = quizService.questions(quiz).getFirst().getId();
+        assertThatThrownBy(() -> quizService.deleteQuestion(quiz, question))
+                .isInstanceOf(BusinessValidationException.class);
+    }
+
+    @Test
+    void scheduleIsVisibleButCannotBeStartedEarly() {
+        long quiz = publishedQuiz();
+        jdbcTemplate.update("UPDATE quizzes SET opens_at=now()+interval '1 day' WHERE id=?", quiz);
+        assertThat(quizService.upcomingQuizzes()).hasSize(1);
+        assertThat(quizService.availableQuizzes()).isEmpty();
+        assertThatThrownBy(() -> quizService.startAttempt(quiz, 1))
+                .isInstanceOf(QuizNotFoundException.class);
     }
 
     private long publishedQuiz() {

@@ -73,6 +73,14 @@ public class StudentProfileController {
             return "redirect:/profile";
         }
 
+        if (!trimmedPhone.matches("^\\+?[0-9][0-9 ()-]{6,19}$")
+                || (postalCode != null && !postalCode.trim().matches("^$|^[A-Za-z0-9 -]{3,12}$"))
+                || (addressLine1 != null && addressLine1.length() > 160)
+                || (city != null && city.length() > 80) || (state != null && state.length() > 80)) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Check the phone, address and postal code.");
+            return "redirect:/profile";
+        }
+
         studentDao.updateContactDetails(student.getId(), trimmedPhone,
                 trim(addressLine1), trim(city), trim(state), trim(postalCode));
         redirectAttributes.addFlashAttribute("successMessage", "Your contact details were updated.");

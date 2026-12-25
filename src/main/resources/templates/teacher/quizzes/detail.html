@@ -47,7 +47,7 @@
                         <button type="submit" class="btn btn-outline-secondary btn-sm">Close quiz</button>
                     </form>
                     <form method="post" class="d-inline" th:if="${!quiz.resultsReleased}"
-                          th:action="@{/teacher/quizzes/{id}/release(id=${quiz.id})}">
+                          onsubmit="return confirm('Release scores and answer feedback to students?')" th:action="@{/teacher/quizzes/{id}/release(id=${quiz.id})}">
                         <button type="submit" class="btn btn-outline-secondary btn-sm">Release results</button>
                     </form>
                     <form method="post" class="d-inline" th:if="${quiz.resultsReleased}"
@@ -86,7 +86,8 @@
                         <h2 id="questionsHeading">Questions</h2>
                         <p>Correct answers stay hidden until you release results</p>
                     </div>
-                    <a class="btn btn-primary btn-sm" th:href="@{/teacher/quizzes/{id}/questions/new(id=${quiz.id})}">Add question</a>
+                    <span class="text-muted-sm" th:unless="${attempts.isEmpty()}">Questions locked after first attempt</span>
+                    <a th:if="${attempts.isEmpty()}" class="btn btn-primary btn-sm" th:href="@{/teacher/quizzes/{id}/questions/new(id=${quiz.id})}">Add question</a>
                 </header>
 
                 <div class="table-responsive" th:if="${!questions.isEmpty()}">
@@ -97,7 +98,7 @@
                             <th scope="col">Question</th>
                             <th scope="col">Correct</th>
                             <th scope="col">Marks</th>
-                            <th scope="col" class="text-end">Actions</th>
+                            <th scope="col" class="text-end" th:if="${attempts.isEmpty()}">Actions</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -114,7 +115,7 @@
                             </td>
                             <td><span class="code-chip mono" th:text="${question.correctOption}">A</span></td>
                             <td th:text="${question.marks}">1</td>
-                            <td class="text-end">
+                            <td class="text-end" th:if="${attempts.isEmpty()}">
                                 <a class="btn btn-outline-secondary btn-sm"
                                    th:href="@{/teacher/quizzes/{id}/questions/{qid}/edit(id=${quiz.id},qid=${question.id})}">Edit</a>
                                 <form method="post" class="d-inline"

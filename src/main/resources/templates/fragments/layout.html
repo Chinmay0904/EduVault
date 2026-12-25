@@ -7,8 +7,7 @@
     <title th:text="${pageTitle} + ' · EduVault'">EduVault</title>
     <link rel="stylesheet" th:href="@{/vendor/bootstrap.min.css}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
-    <link rel="icon"
-          href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E3A8A'/%3E%3Cpath d='M16 8l8 4-8 4-8-4 8-4z' fill='%23ffffff'/%3E%3Cpath d='M10 15v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5l-6 3-6-3z' fill='%2393C5FD'/%3E%3C/svg%3E">
+    <link rel="icon" th:href="@{/images/vault.svg}">
 </head>
 <body>
 
@@ -16,11 +15,8 @@
 <aside th:fragment="sidebar(active)" class="sidebar" id="appSidebar">
     <!-- Brand is the home link. "/" sends each role to its own start page. -->
     <a class="sidebar__brand" th:href="@{/}" title="EduVault home" aria-label="EduVault home">
-        <span class="brand-mark" aria-hidden="true">EV</span>
-        <div class="brand-text">
-            <span class="brand-title">EduVault</span>
-            <span class="brand-subtitle">Student Records &amp; Query Engine</span>
-        </div>
+        <img th:src="@{/images/vault.svg}" alt="" width="36" height="36">
+        <span class="brand-text brand-title">EduVault</span>
     </a>
 
     <nav class="sidebar__nav" aria-label="Main navigation">
@@ -42,7 +38,7 @@
             <svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm-8 1a3 3 0 1 0-3-3 3 3 0 0 0 3 3Zm8 1c-3 0-6 1.5-6 4.5V20h12v-2.5c0-3-3-4.5-6-4.5Zm-8 1c-2.7 0-6 1.3-6 4V20h6v-2c0-1.2.4-2.3 1.1-3.2A9.6 9.6 0 0 0 8 14Z"/>
             </svg>
-            <span>Student records</span>
+            <span>Students</span>
         </a>
 
         <a th:href="@{/teacher/quizzes}" class="side-link" title="Quizzes"
@@ -129,11 +125,9 @@
         <h1 th:text="${title}">Dashboard</h1>
         <p th:text="${subtitle}">Overview</p>
     </div>
-    <div class="topbar__actions" sec:authorize="hasRole('TEACHER')">
-        <a class="btn btn-primary btn-sm" th:href="@{/students/new}">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6V5Z"/></svg>
-            <span>New student</span>
-        </a>
+    <div class="topbar__actions" sec:authorize="hasRole('TEACHER')" th:if="${title == 'Dashboard'}">
+        <a class="btn btn-outline-secondary" th:href="@{/teacher/quizzes/new}">Create quiz</a>
+        <a class="btn btn-primary" th:href="@{/students/new}">+ Add student</a>
     </div>
 </header>
 

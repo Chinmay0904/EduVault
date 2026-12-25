@@ -33,7 +33,7 @@
                 <div class="profile-card__actions">
                     <span class="status-pill" th:classappend="${attempt.statusCssClass}"
                           th:text="${attempt.statusLabel}">Result</span>
-                    <span class="code-chip" th:text="${attempt.score + '/' + attempt.maxScore + ' (' + attempt.percentage + '%)'}">0/0</span>
+                    <span th:if="${attempt.submitted}" class="code-chip" th:text="${attempt.score + '/' + attempt.maxScore + ' (' + attempt.percentage + '%)'}">0/0</span>
                 </div>
             </section>
 
@@ -44,6 +44,7 @@
                         <p th:text="'Submitted ' + ${attempt.submittedAt != null ? #temporals.format(attempt.submittedAt, 'dd MMM yyyy, HH:mm') : 'not submitted'}">Submitted</p>
                     </div>
                 </header>
+                <form class="p-3" method="post" data-loading th:action="@{/teacher/quizzes/attempts/{id}/grade(id=${attempt.id})}">
                 <div class="table-responsive">
                     <table class="table app-table align-middle mb-0">
                         <thead>
@@ -65,11 +66,19 @@
                                       th:text="${answer.correct ? 'Correct' : 'Wrong'}">Wrong</span>
                             </td>
                             <td th:text="${answer.correctOption + '. ' + answer.optionText(answer.correctOption)}">A</td>
-                            <td th:text="${answer.marksAwarded + '/' + answer.marks}">0/1</td>
+                            <td>
+                                <input th:unless="${quiz.resultsReleased}" type="number" required min="0"
+                                       th:max="${answer.marks}" th:value="${answer.marksAwarded}"
+                                       th:aria-label="|Marks for question ${answer.position}|" th:name="|marks_${answer.questionId}|">
+                                <span th:if="${quiz.resultsReleased}" th:text="${answer.marksAwarded}"></span>
+                                / <span th:text="${answer.marks}"></span>
+                            </td>
                         </tr>
                         </tbody>
                     </table>
                 </div>
+                <button th:if="${attempt.submitted and !quiz.resultsReleased}" class="btn btn-primary mt-3">Save grade</button>
+                </form>
             </section>
         </main>
     </div>

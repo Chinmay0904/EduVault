@@ -84,7 +84,7 @@ public class StudentService {
         Student student = form.toStudent();
         try {
             long id = studentDao.insert(student);
-            log.info("Created student id={} registrationNumber={}", id, student.getRegistrationNumber());
+            log.info("Created student id={}", id);
             return id;
         } catch (DataIntegrityViolationException ex) {
             // Closes the race between the uniqueness check and the insert.
@@ -108,7 +108,7 @@ public class StudentService {
             if (updated == 0) {
                 throw new StudentNotFoundException(id);
             }
-            log.info("Updated student id={} registrationNumber={}", id, merged.getRegistrationNumber());
+            log.info("Updated student id={}", id);
         } catch (DataIntegrityViolationException ex) {
             throw translateConstraintViolation(ex, form);
         }
@@ -200,7 +200,7 @@ public class StudentService {
         if (lower.contains("ux_students_email_lower")) {
             return new DuplicateEmailException(form.getEmail());
         }
-        log.warn("Constraint violation not mapped to a field: {}", message);
+        log.warn("Constraint violation not mapped to a field");
         return new BusinessValidationException("registrationNumber",
                 "The record could not be saved because it conflicts with existing data.");
     }

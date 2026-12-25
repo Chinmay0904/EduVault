@@ -4,27 +4,13 @@
 <body class="auth-body">
 
 <main class="auth-shell">
-    <section class="auth-brand" aria-hidden="true">
-        <div class="auth-brand__inner">
-            <span class="brand-mark brand-mark--light">EV</span>
-            <h1>EduVault</h1>
-            <p class="auth-brand__sub">Student Records &amp; Query Engine</p>
-            <p>Teachers manage the registry and assessments. Students can sign up on their own and
-                receive a registration number immediately.</p>
-            <ul class="auth-features">
-                <li><span class="dot"></span> Teacher accounts require the configured invite code</li>
-                <li><span class="dot"></span> Students get an auto-generated registration number</li>
-                <li><span class="dot"></span> Passwords are stored as BCrypt hashes only</li>
-            </ul>
-        </div>
-        <p class="auth-brand__foot">Teachers &amp; students</p>
-    </section>
+    <section th:replace="~{auth/brand :: identity}"></section>
 
     <section class="auth-panel">
         <div class="auth-card auth-card--wide">
             <header class="auth-card__head">
                 <span class="eyebrow">Self-service registration</span>
-                <h2>Create your account</h2>
+                <h1>Create your account</h1>
                 <p>Choose Student to sign up, or Teacher with the invite code.</p>
             </header>
 
@@ -78,16 +64,14 @@
                 <div id="teacherFields" th:hidden="${form.studentRequest}">
                     <div class="field">
                         <label for="teacherInviteCode">Teacher invite code</label>
-                        <input type="text" id="teacherInviteCode" class="form-control"
+                        <input type="password" id="teacherInviteCode" class="form-control"
                                th:classappend="${#fields.hasErrors('teacherInviteCode')} ? ' is-invalid'"
-                               th:field="*{teacherInviteCode}" maxlength="100" autocomplete="off"
+                               name="teacherInviteCode" maxlength="100" autocomplete="off"
                                placeholder="Provided by your school">
                         <p class="field-error" th:if="${#fields.hasErrors('teacherInviteCode')}"
                            th:errors="*{teacherInviteCode}">Error</p>
                         <p class="field-hint">
-                            Teacher accounts use the invite code set in the
-                            <code>TEACHER_SIGNUP_CODE</code> setting.
-                            The default is <code>EduVault-TEACHER-2026</code>.
+                            Ask your institution for a private teacher invite.
                         </p>
                     </div>
                 </div>

@@ -12,7 +12,6 @@ import java.io.IOException;
 import java.io.Writer;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
 
 /** Streams the current filtered result set to CSV. */
 @Service
@@ -39,30 +38,35 @@ public class CsvExportService {
     @Transactional(readOnly = true)
     public int export(StudentFilter filter, Writer writer) throws IOException {
         filter.normalize();
-        List<Student> students = studentDao.findForExport(filter, properties.getExport().getMaxRows());
-        CsvWriter.writeRow(writer, HEADERS);
-        for (Student student : students) {
-            CsvWriter.writeRow(writer,
-                    student.getRegistrationNumber(),
-                    student.getFirstName(),
-                    student.getLastName(),
-                    student.getEmail(),
-                    student.getPhone(),
-                    student.getDateOfBirth() == null ? "" : student.getDateOfBirth().toString(),
-                    student.getDepartmentName(),
-                    student.getProgramName(),
-                    student.getAcademicYear(),
-                    student.getSemester() == null ? "" : student.getSemester().toString(),
-                    student.getAdmissionDate() == null ? "" : student.getAdmissionDate().toString(),
-                    student.getStatus() == null ? "" : student.getStatus().name(),
-                    student.getAddressLine1(),
-                    student.getCity(),
-                    student.getState(),
-                    student.getPostalCode(),
-                    student.getCreatedAt() == null ? "" : TIMESTAMP.format(student.getCreatedAt()),
-                    student.getUpdatedAt() == null ? "" : TIMESTAMP.format(student.getUpdatedAt()));
+        int count = 0;
+        try (var rows = studentDao.streamForExport(filter, properties.getExport().getMaxRows())) {
+            CsvWriter.writeRow(writer, HEADERS);
+            var iterator = rows.iterator();
+            while (iterator.hasNext()) {
+                Student student = iterator.next();
+                count++;
+                CsvWriter.writeRow(writer,
+                        student.getRegistrationNumber(),
+                        student.getFirstName(),
+                        student.getLastName(),
+                        student.getEmail(),
+                        student.getPhone(),
+                        student.getDateOfBirth() == null ? "" : student.getDateOfBirth().toString(),
+                        student.getDepartmentName(),
+                        student.getProgramName(),
+                        student.getAcademicYear(),
+                        student.getSemester() == null ? "" : student.getSemester().toString(),
+                        student.getAdmissionDate() == null ? "" : student.getAdmissionDate().toString(),
+                        student.getStatus() == null ? "" : student.getStatus().name(),
+                        student.getAddressLine1(),
+                        student.getCity(),
+                        student.getState(),
+                        student.getPostalCode(),
+                        student.getCreatedAt() == null ? "" : TIMESTAMP.format(student.getCreatedAt()),
+                        student.getUpdatedAt() == null ? "" : TIMESTAMP.format(student.getUpdatedAt()));
+            }
         }
         writer.flush();
-        return students.size();
+        return count;
     }
 }

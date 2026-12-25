@@ -19,6 +19,8 @@ import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Optional;
 
 /** All quiz SQL; every value is bound and student-facing reads are ownership scoped. */
@@ -268,6 +270,15 @@ public class JdbcQuizDao implements QuizDao {
     }
 
     @Override
+    public List<Quiz> findUpcoming() {
+        return jdbc.query(QUIZ_SELECT + """
+                 WHERE q.status = 'PUBLISHED' AND q.opens_at > now()
+                   AND EXISTS (SELECT 1 FROM quiz_questions qq WHERE qq.quiz_id = q.id)
+                 ORDER BY q.opens_at, q.id
+                """, new MapSqlParameterSource(), QUIZ_MAPPER);
+    }
+
+    @Override
     public List<Quiz> findAvailable() {
         return jdbc.query(QUIZ_SELECT + """
                  WHERE q.status = 'PUBLISHED'
@@ -451,7 +462,7 @@ public class JdbcQuizDao implements QuizDao {
     }
 
     @Override
-    public PerformanceSummary findStudentPerformance(long studentId) {
+    public PerformanceSummary findStudentPerformance(long studentId, boolean releasedOnly) {
         return jdbc.queryForObject("""
                 SELECT COUNT(*) FILTER (WHERE submitted_at IS NOT NULL) AS attempts,
                        COALESCE(ROUND(AVG(CASE WHEN submitted_at IS NOT NULL AND max_score > 0
@@ -462,12 +473,68 @@ public class JdbcQuizDao implements QuizDao {
                                          THEN ROUND(score * 100.0 / max_score) END), 0) AS best_percent
                 FROM quiz_attempts
                 WHERE student_id = :studentId
-                """, new MapSqlParameterSource("studentId", studentId), (rs, rowNum) -> new PerformanceSummary(
+                  AND (NOT :releasedOnly OR quiz_id IN (SELECT id FROM quizzes WHERE results_released))
+                """, new MapSqlParameterSource("studentId", studentId).addValue("releasedOnly", releasedOnly),
+                (rs, rowNum) -> new PerformanceSummary(
                 rs.getInt("attempts"),
                 rs.getInt("average_percent"),
                 rs.getInt("passed"),
                 rs.getInt("failed"),
                 rs.getInt("best_percent")));
+    }
+
+    @Override
+    public void lockQuiz(long quizId) {
+        jdbc.queryForList("SELECT id FROM quizzes WHERE id=:id FOR UPDATE",
+                Map.of("id", quizId), Long.class);
+    }
+
+    @Override
+    public boolean hasAttempts(long quizId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+                "SELECT EXISTS (SELECT 1 FROM quiz_attempts WHERE quiz_id=:id)",
+                Map.of("id", quizId), Boolean.class));
+    }
+
+    @Override
+    public Map<Long, String> drafts(long attemptId) {
+        var selections = new HashMap<Long, String>();
+        jdbc.query("SELECT question_id, choice FROM quiz_drafts WHERE attempt_id=:id",
+                Map.of("id", attemptId), rs -> {
+                    selections.put(rs.getLong(1), rs.getString(2));
+                });
+        return selections;
+    }
+
+    @Override
+    public int saveDraft(long attemptId, long questionId, String choice) {
+        return jdbc.update("""
+                INSERT INTO quiz_drafts(attempt_id, question_id, choice)
+                SELECT a.id, q.id, :choice FROM quiz_attempts a
+                JOIN quiz_questions q ON q.quiz_id=a.quiz_id
+                WHERE a.id=:id AND q.id=:question AND a.submitted_at IS NULL
+                  AND a.deadline_at > clock_timestamp()
+                FOR UPDATE OF a
+                ON CONFLICT (attempt_id, question_id) DO UPDATE SET choice=excluded.choice
+                """, Map.of("id", attemptId, "question", questionId, "choice", choice));
+    }
+
+    @Override
+    public void clearDrafts(long attemptId) {
+        jdbc.update("DELETE FROM quiz_drafts WHERE attempt_id=:id", Map.of("id", attemptId));
+    }
+
+    @Override
+    public void updateAward(long attemptId, long questionId, int marks) {
+        jdbc.update("""
+                UPDATE quiz_answers SET marks_awarded=:marks WHERE attempt_id=:id AND question_id=:question
+                """, Map.of("id", attemptId, "question", questionId, "marks", marks));
+    }
+
+    @Override
+    public void updateGrade(long attemptId, int score, boolean passed) {
+        jdbc.update("UPDATE quiz_attempts SET score=:score, passed=:passed WHERE id=:id",
+                Map.of("id", attemptId, "score", score, "passed", passed));
     }
 
     private MapSqlParameterSource paramsFor(Quiz quiz) {

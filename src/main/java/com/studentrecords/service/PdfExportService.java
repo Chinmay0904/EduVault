@@ -32,7 +32,7 @@ import java.util.List;
 public class PdfExportService {
 
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
-    private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, new Color(30, 58, 138));
+    private static final Font TITLE = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 16, new Color(17, 94, 75));
     private static final Font SUBTITLE = FontFactory.getFont(FontFactory.HELVETICA, 9, Color.GRAY);
     private static final Font HEADER = FontFactory.getFont(FontFactory.HELVETICA_BOLD, 8, Color.WHITE);
     private static final Font CELL = FontFactory.getFont(FontFactory.HELVETICA, 8, Color.DARK_GRAY);
@@ -48,15 +48,18 @@ public class PdfExportService {
     @Transactional(readOnly = true)
     public void exportStudents(StudentFilter filter, OutputStream out) {
         filter.normalize();
-        List<Student> students = studentDao.findForExport(filter, properties.getExport().getMaxRows());
+        int limit = properties.getExport().getMaxRows();
         Document document = new Document(PageSize.A4.rotate(), 28, 28, 28, 28);
-        try {
-            PdfWriter.getInstance(document, out);
+        try (var rows = studentDao.streamForExport(filter, limit)) {
+            PdfWriter writer = PdfWriter.getInstance(document, out);
+            writer.setPageEvent(new ReportFooter());
             document.open();
-            addHeading(document, "Student directory", students.size() + " record(s)");
-            PdfPTable table = table(8);
-            header(table, "Registration", "Student", "Email", "Degree", "Course", "Year / Sem", "Joined", "Status");
-            for (Student student : students) {
+            addHeading(document, "Student directory", "Filtered records · Up to " + limit + " students");
+            PdfPTable table = studentTable();
+            var iterator = rows.iterator();
+            int count = 0;
+            while (iterator.hasNext()) {
+                Student student = iterator.next();
                 row(table,
                         student.getRegistrationNumber(),
                         student.getFullName(),
@@ -66,8 +69,15 @@ public class PdfExportService {
                         student.getAcademicYear() + " / " + student.getSemester(),
                         student.getAdmissionDate() == null ? "" : student.getAdmissionDate().toString(),
                         student.getStatus() == null ? "" : student.getStatus().getLabel());
+                if (++count % 256 == 0 && iterator.hasNext()) {
+                    // Start a fresh table so a batch boundary cannot suppress a page header.
+                    document.add(table);
+                    document.newPage();
+                    table = studentTable();
+                }
             }
             document.add(table);
+            document.add(new Paragraph(count + " record(s)", SUBTITLE));
             document.close();
         } catch (DocumentException ex) {
             throw new IllegalStateException("Could not generate student PDF", ex);
@@ -77,7 +87,8 @@ public class PdfExportService {
     public void exportQuizResults(Quiz quiz, List<QuizAttempt> attempts, OutputStream out) {
         Document document = new Document(PageSize.A4.rotate(), 28, 28, 28, 28);
         try {
-            PdfWriter.getInstance(document, out);
+            PdfWriter writer = PdfWriter.getInstance(document, out);
+            writer.setPageEvent(new ReportFooter());
             document.open();
             addHeading(document, "Quiz results — " + quiz.getTitle(),
                     quiz.getTotalMarks() + " marks · pass " + quiz.getPassingScore()
@@ -105,7 +116,8 @@ public class PdfExportService {
     public void exportAnalytics(ClassSummary summary, List<QuizStat> stats, OutputStream out) {
         Document document = new Document(PageSize.A4, 36, 36, 36, 36);
         try {
-            PdfWriter.getInstance(document, out);
+            PdfWriter writer = PdfWriter.getInstance(document, out);
+            writer.setPageEvent(new ReportFooter());
             document.open();
             addHeading(document, "Class performance", "Quiz analytics across all published assessments");
             Paragraph overall = new Paragraph("Published quizzes: " + summary.getPublishedQuizzes()
@@ -128,6 +140,16 @@ public class PdfExportService {
         }
     }
 
+    private static final class ReportFooter extends com.lowagie.text.pdf.PdfPageEventHelper {
+        @Override
+        public void onEndPage(PdfWriter writer, Document document) {
+            com.lowagie.text.pdf.ColumnText.showTextAligned(writer.getDirectContent(), Element.ALIGN_RIGHT,
+                    new com.lowagie.text.Phrase("EduVault   /   " + java.time.LocalDate.now()
+                            + "   /   Page " + writer.getPageNumber(), SUBTITLE),
+                    document.right(), 12, 0);
+        }
+    }
+
     private static void addHeading(Document document, String title, String subtitle) throws DocumentException {
         Paragraph heading = new Paragraph(title, TITLE);
         heading.setSpacingAfter(2);
@@ -135,6 +157,12 @@ public class PdfExportService {
         Paragraph sub = new Paragraph(subtitle, SUBTITLE);
         sub.setSpacingAfter(14);
         document.add(sub);
+    }
+
+    private static PdfPTable studentTable() {
+        PdfPTable table = table(8);
+        header(table, "Registration", "Student", "Email", "Degree", "Course", "Year / Sem", "Joined", "Status");
+        return table;
     }
 
     private static PdfPTable table(int columns) {
@@ -148,7 +176,7 @@ public class PdfExportService {
     private static void header(PdfPTable table, String... labels) {
         for (String label : labels) {
             PdfPCell cell = new PdfPCell(new Phrase(label, HEADER));
-            cell.setBackgroundColor(new Color(30, 58, 138));
+            cell.setBackgroundColor(new Color(17, 94, 75));
             cell.setPadding(5);
             cell.setHorizontalAlignment(Element.ALIGN_LEFT);
             table.addCell(cell);

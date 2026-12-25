@@ -43,8 +43,6 @@ public class QuizForm {
     @Pattern(regexp = "^(DRAFT|PUBLISHED|CLOSED)$", message = "Choose Draft, Published or Closed.")
     private String status = "DRAFT";
 
-    private boolean resultsReleased;
-
     public QuizForm() {
     }
 
@@ -57,7 +55,6 @@ public class QuizForm {
         this.opensAt = quiz.getOpensAt();
         this.closesAt = quiz.getClosesAt();
         this.status = quiz.getStatus();
-        this.resultsReleased = quiz.isResultsReleased();
     }
 
     public void applyTo(Quiz quiz) {
@@ -69,7 +66,6 @@ public class QuizForm {
         quiz.setOpensAt(opensAt);
         quiz.setClosesAt(closesAt);
         quiz.setStatus(status == null ? "DRAFT" : status.toUpperCase());
-        quiz.setResultsReleased(resultsReleased);
     }
 
     private static String trimToNull(String value) {
@@ -142,13 +138,5 @@ public class QuizForm {
 
     public void setStatus(String status) {
         this.status = status;
-    }
-
-    public boolean isResultsReleased() {
-        return resultsReleased;
-    }
-
-    public void setResultsReleased(boolean resultsReleased) {
-        this.resultsReleased = resultsReleased;
     }
 }

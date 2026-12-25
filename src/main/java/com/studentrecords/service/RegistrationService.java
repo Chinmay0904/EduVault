@@ -71,6 +71,9 @@ public class RegistrationService {
         if ("ROLE_TEACHER".equals(role)) {
             verifyTeacherInviteCode(form.getTeacherInviteCode());
         }
+        if (form.getPassword().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new BusinessValidationException("password", "Use a password of at most 72 UTF-8 bytes.");
+        }
         if (!form.getPassword().equals(form.getConfirmPassword())) {
             throw new BusinessValidationException("confirmPassword", "The two passwords do not match.");
         }
@@ -96,7 +99,7 @@ public class RegistrationService {
             // Covers the race between the uniqueness check and the insert.
             throw new BusinessValidationException("email", "An account already exists for this email address.");
         }
-        log.info("Registered {} account for {}", role, email);
+        log.info("Registered {} account", role);
         return user;
     }
 
@@ -122,6 +125,9 @@ public class RegistrationService {
         }
 
         validateNewStudentProfile(form);
+        if (trimToNull(form.getPhone()) != null && !form.getPhone().trim().matches("^\\+?[0-9][0-9 ()-]{6,19}$")) {
+            throw new BusinessValidationException("phone", "Enter a phone number including the area code.");
+        }
         Program program = programDao.findByCode(DEFAULT_PROGRAM_CODE)
                 .or(() -> programDao.findActive().stream().findFirst())
                 .orElseThrow(() -> new BusinessValidationException("accountType",

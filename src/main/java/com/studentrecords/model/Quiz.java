@@ -45,7 +45,7 @@ public class Quiz {
 
     public String getStatusLabel() {
         return switch (status == null ? "DRAFT" : status) {
-            case "PUBLISHED" -> "Published";
+            case "PUBLISHED" -> isScheduled() ? "Upcoming" : isOpenNow() ? "Available" : "Closed";
             case "CLOSED" -> "Closed";
             default -> "Draft";
         };

@@ -48,7 +48,14 @@ public interface StudentDao {
     long count(StudentFilter filter);
 
     /** Filtered rows used by the CSV export, capped to protect memory. */
-    List<Student> findForExport(StudentFilter filter, int maxRows);
+    default List<Student> findForExport(StudentFilter filter, int maxRows) {
+        try (var rows = streamForExport(filter, maxRows)) {
+            return rows.toList();
+        }
+    }
+
+    /** Consume inside a read transaction and close the cursor with try-with-resources. */
+    java.util.stream.Stream<Student> streamForExport(StudentFilter filter, int maxRows);
 
     List<Student> findRecentlyAdded(int limit);
 

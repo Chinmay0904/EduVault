@@ -41,7 +41,6 @@
                 <p class="text-muted-sm">Submitted at
                     <span th:text="${#temporals.format(attempt.submittedAt, 'dd MMM yyyy, HH:mm')}">time</span>.
                 </p>
-                <a class="btn btn-outline-secondary btn-sm" th:href="@{/student/results}">Back to results</a>
             </section>
 
             <section class="stat-grid stat-grid--compact" th:if="${released}" aria-label="Score summary">

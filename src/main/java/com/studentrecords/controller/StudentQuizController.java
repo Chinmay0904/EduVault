@@ -9,6 +9,7 @@ import com.studentrecords.model.QuizAttempt;
 import com.studentrecords.model.QuizQuestion;
 import com.studentrecords.model.Student;
 import com.studentrecords.service.QuizService;
+import com.studentrecords.service.AttendanceService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -39,7 +40,10 @@ public class StudentQuizController {
     private final UserDao userDao;
     private final StudentDao studentDao;
 
-    public StudentQuizController(QuizService quizService, UserDao userDao, StudentDao studentDao) {
+    private final AttendanceService attendance;
+
+    public StudentQuizController(QuizService quizService, UserDao userDao, StudentDao studentDao, AttendanceService attendance) {
+        this.attendance = attendance;
         this.quizService = quizService;
         this.userDao = userDao;
         this.studentDao = studentDao;
@@ -48,6 +52,7 @@ public class StudentQuizController {
     @GetMapping("/dashboard")
     public String dashboard(Authentication authentication, Model model) {
         Student student = currentStudent(authentication);
+        model.addAttribute("att", attendance.overall(student.getId()));
         List<Quiz> quizzes = quizService.availableQuizzes();
         List<QuizAttempt> attempts = quizService.attemptsForStudent(student.getId());
         Map<Long, QuizAttempt> attemptByQuiz = new LinkedHashMap<>();

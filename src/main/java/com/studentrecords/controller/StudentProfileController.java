@@ -6,6 +6,8 @@ import com.studentrecords.exception.StudentNotFoundException;
 import com.studentrecords.model.AppUser;
 import com.studentrecords.model.Student;
 import com.studentrecords.service.QuizService;
+import com.studentrecords.service.AcademicService;
+import com.studentrecords.service.AttendanceService;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -28,7 +30,13 @@ public class StudentProfileController {
     private final StudentDao studentDao;
     private final QuizService quizService;
 
-    public StudentProfileController(UserDao userDao, StudentDao studentDao, QuizService quizService) {
+    private final AttendanceService attendance;
+
+    private final AcademicService academic;
+
+    public StudentProfileController(UserDao userDao, StudentDao studentDao, QuizService quizService, AttendanceService attendance, AcademicService academic) {
+        this.academic = academic;
+        this.attendance = attendance;
         this.userDao = userDao;
         this.studentDao = studentDao;
         this.quizService = quizService;
@@ -40,8 +48,13 @@ public class StudentProfileController {
         Student student = linkedStudent(account);
         model.addAttribute("account", account);
         if (student == null) {
+            model.addAttribute("att", attendance.authored(account.getId()));
             return "account/profile";
         }
+        var courses = academic.options(student.getDepartmentId());
+        model.addAttribute("courses", courses);
+        model.addAttribute("maxSemester", courses.stream().mapToInt(p -> p.getSemesterLimit()).max().orElse(1));
+        model.addAttribute("att", attendance.overall(student.getId()));
         model.addAttribute("student", student);
         model.addAttribute("performance", quizService.performance(student.getId()));
         model.addAttribute("attempts", quizService.attemptsForStudent(student.getId()));

@@ -28,6 +28,7 @@ import java.util.Random;
  */
 @Component
 @Order(2)
+@org.springframework.context.annotation.Profile("!prod")
 @ConditionalOnProperty(prefix = "app", name = "seed-demo-data", havingValue = "true")
 public class DemoDataSeeder implements ApplicationRunner {
 
@@ -66,6 +67,9 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final StudentDao studentDao;
     private final ProgramDao programDao;
     private final AppProperties properties;
+    private boolean generated;
+
+    boolean generatedThisRun() { return generated; }
 
     public DemoDataSeeder(StudentDao studentDao, ProgramDao programDao, AppProperties properties) {
         this.studentDao = studentDao;
@@ -101,6 +105,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         if (!batch.isEmpty()) {
             studentDao.insertBatch(batch);
         }
+        generated = true;
         log.info("Demo data ready: {} students generated in {} ms", target, System.currentTimeMillis() - started);
     }
 

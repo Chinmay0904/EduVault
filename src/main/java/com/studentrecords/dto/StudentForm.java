@@ -28,12 +28,12 @@ public class StudentForm {
 
     @NotBlank(message = "First name is required")
     @Size(max = 60, message = "First name must be at most 60 characters")
-    @Pattern(regexp = "^[\\p{L}][\\p{L} .'-]{0,59}$", message = "First name contains unsupported characters")
+    @Pattern(regexp = "^[\\p{L}][\\p{L}\\p{M} .’'-]{0,59}$", message = "First name contains unsupported characters")
     private String firstName;
 
     @NotBlank(message = "Last name is required")
     @Size(max = 60, message = "Last name must be at most 60 characters")
-    @Pattern(regexp = "^[\\p{L}][\\p{L} .'-]{0,59}$", message = "Last name contains unsupported characters")
+    @Pattern(regexp = "^[\\p{L}][\\p{L}\\p{M} .’'-]{0,59}$", message = "Last name contains unsupported characters")
     private String lastName;
 
     @NotBlank(message = "Email address is required")

@@ -49,7 +49,7 @@ public class SecurityConfig {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_PATHS).permitAll()
-                        .requestMatchers("/teacher/**", "/dashboard", "/students", "/students/**")
+                        .requestMatchers("/teacher/**", "/attendance", "/attendance/**", "/dashboard", "/students", "/students/**")
                         .hasRole("TEACHER")
                         .requestMatchers("/student/**").hasRole("STUDENT")
                         .requestMatchers("/profile", "/profile/**").authenticated()

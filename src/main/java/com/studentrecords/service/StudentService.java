@@ -160,11 +160,21 @@ public class StudentService {
         if (!program.getDepartmentId().equals(form.getDepartmentId())) {
             throw new BusinessValidationException("programId", "The selected course does not belong to the chosen degree.");
         }
+        validateAcademicFields(form, program);
+    }
+
+    static void validateAcademicFields(StudentForm form, Program program) {
+        if (program.getDurationYears() > 0 && form.getSemester() > program.getSemesterLimit()) {
+            throw new BusinessValidationException("semester", "Semester exceeds the course duration.");
+        }
+        if (form.getDateOfBirth() != null && !form.getDateOfBirth().isAfter(LocalDate.of(1900, 1, 1))) {
+            throw new BusinessValidationException("dateOfBirth", "Date of birth must be after 1900-01-01.");
+        }
         validateAcademicYear(form.getAcademicYear());
         validateDates(form.getDateOfBirth(), form.getAdmissionDate());
     }
 
-    private void validateAcademicYear(String academicYear) {
+    private static void validateAcademicYear(String academicYear) {
         String[] parts = academicYear.split("-");
         if (parts.length != 2) {
             throw new BusinessValidationException("academicYear", "Academic year must look like 2024-2025.");
@@ -180,7 +190,7 @@ public class StudentService {
         }
     }
 
-    private void validateDates(LocalDate dateOfBirth, LocalDate admissionDate) {
+    private static void validateDates(LocalDate dateOfBirth, LocalDate admissionDate) {
         if (dateOfBirth != null && dateOfBirth.isAfter(LocalDate.now())) {
             throw new BusinessValidationException("dateOfBirth", "Date of birth cannot be in the future.");
         }

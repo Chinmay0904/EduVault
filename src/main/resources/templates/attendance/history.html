@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Attendance')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('attendance')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Attendance', 'Daily attendance history')}"></header>
+        <main class="app-content">
+            <div class="page-heading">
+                <h2 th:text="|${student.fullName} · ${student.registrationNumber}|"></h2>
+                <a th:if="${teacher}" href="/attendance">Back to attendance</a>
+            </div>
+            <section th:replace="~{attendance/fragments :: metric('Overall attendance', '', '')}"></section>
+            <form class="card-panel register-filters" th:action="${path}">
+                <label>Month and year<input type="month" name="month" class="form-control" th:value="${month}"></label>
+                <label>Status<select name="status" class="form-select"><option value="">All statuses</option>
+                    <option th:each="s : ${choices}" th:text="${s}" th:selected="${s==status}"></option>
+                </select></label>
+                <div class="tool-row"><button class="btn btn-primary">Apply</button><a th:href="${path}">Clear filters</a></div>
+            </form>
+            <section class="card-panel">
+                <header class="card-panel__head"><div><h2>Daily records</h2><p>Filters change the log only. Estimated entries use enrollment at the time of backdating.</p></div></header>
+                <div th:replace="~{attendance/fragments :: log(${days})}"></div>
+                <nav class="tool-row register-note" aria-label="History pages">
+                    <a th:if="${page>1}" th:href="@{${path}(month=${month},status=${status},page=${page-1})}">Previous</a>
+                    <span th:text="|Page ${page}|"></span>
+                    <a th:if="${!days.empty and days[0].total>page*20}" th:href="@{${path}(month=${month},status=${status},page=${page+1})}">Next</a>
+                </nav>
+            </section>
+            <details class="card-panel p-4" th:if="${teacher}">
+                <summary>Attendance corrections</summary>
+                <p th:if="${changes.empty}">No corrections recorded.</p>
+                <p class="mt-3" th:each="c,i : ${changes}" th:if="${i.index<20}"
+                   th:text="|${c.attendance_date} · ${c.old_status} (${c.old_remarks ?: '—'}) → ${c.new_status} (${c.new_remarks ?: '—'}) · ${c.full_name} · ${c.changed_at}|"></p>
+                <a th:if="${auditPage>1}" th:href="@{${path}(auditPage=${auditPage-1})}">Newer corrections</a>
+                <a th:if="${changes.size()>20}" th:href="@{${path}(auditPage=${auditPage+1})}">Older corrections</a>
+            </details>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

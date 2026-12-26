@@ -27,6 +27,11 @@ public class RoleAwareAccessDeniedHandler implements AccessDeniedHandler {
         boolean student = authentication != null && authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch("ROLE_STUDENT"::equals);
+        // Oversized multipart requests can be rejected before MVC sees the form token.
+        if (!student && request.getServletPath().equals("/students/import") && "POST".equals(request.getMethod())) {
+            response.sendRedirect(request.getContextPath() + "/students?uploadRejected=true");
+            return;
+        }
         String target = student ? "/student/dashboard" : "/dashboard";
         response.sendRedirect(request.getContextPath() + target);
     }

@@ -187,6 +187,19 @@
                     </dl>
                 </section>
             </div>
+            <section th:replace="~{attendance/fragments :: metric('Overall attendance',|/attendance/history/${student.id}|,'Full history')}"></section>
+            <section class="card-panel">
+                <header class="card-panel__head"><h2>Recent attendance</h2></header>
+                <div th:replace="~{attendance/fragments :: log(${recentDays})}"></div>
+            </section>
+            <details class="card-panel p-4 mt-3">
+                <summary>Academic corrections · Latest 25</summary>
+                <p th:if="${corrections.empty}">No course or semester corrections.</p>
+                <div class="mt-3" th:each="c : ${corrections}">
+                    <strong th:text="|${c.old_course} · Semester ${c.old_semester} → ${c.new_course} · Semester ${c.new_semester}|"></strong>
+                    <p th:text="${c.reason}"></p><small th:text="|${c.full_name} · ${c.changed_at}|"></small>
+                </div>
+            </details>
         </main>
     </div>
 </div>
@@ -205,7 +218,7 @@
                     <strong id="deleteStudentName" th:text="${student.fullName}">Student</strong>
                     <span class="mono" id="deleteStudentRegistration" th:text="${student.registrationNumber}">SR</span>.
                 </p>
-                <p>This also removes the linked login and all quiz attempts. You cannot undo this.</p>
+                <p>This also removes the linked login, quiz attempts, attendance and correction history. You cannot undo this.</p>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>

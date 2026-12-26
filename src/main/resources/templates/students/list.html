@@ -9,17 +9,22 @@
         <header th:replace="~{fragments/layout :: topbar('Students', 'Academic records')}"></header>
 
         <main class="app-content">
+            <p class="alert alert-danger" role="alert" th:if="${param.uploadRejected}"
+               th:text="|Upload rejected. Check the ${maxMb} MB limit and refresh the form before retrying.|"></p>
             <div class="page-heading">
                 <div>
 
                     <p>
                         <span th:text="${#numbers.formatInteger(page.totalElements, 1, 'COMMA')}">0</span>
-                        matching records · CSV and PDF use the current filters
+                        matching records · Exports use current filters. Import validates before saving.
                         <span class="badge-soft" th:if="${activeFilterCount > 0}"
                               th:text="${activeFilterCount} + ' filters active'">0 filters</span>
                     </p>
                 </div>
                 <div class="page-heading__actions">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#importCsv">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 16V8H6l6-6 6 6h-4v8ZM3 18h18v3H3Z"/></svg>Import CSV
+                    </button>
                     <a class="btn btn-outline-secondary btn-sm" th:href="${links.exportUrl()}">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16 6 10h4V4h4v6h4l-6 6Zm-8 2h16v4H4v-4Z"/></svg>
                         <span>Export CSV</span>
@@ -156,8 +161,12 @@
                         <thead>
                         <tr>
                             <th scope="col" th:aria-sort="${sorter.ariaSort('registrationNumber')}">
-                                <a class="th-sort" th:href="${sorter.url('registrationNumber')}">Registration
+                                <a class="th-sort" th:href="${sorter.url('registrationNumber')}">Student ID
                                     <span class="th-sort__icon" th:text="${sorter.indicator('registrationNumber')}">↕</span></a>
+                            </th>
+                            <th scope="col" th:aria-sort="${sorter.ariaSort('academicYear')}">
+                                <a class="th-sort" th:href="${sorter.url('academicYear')}">Year
+                                    <span class="th-sort__icon" th:text="${sorter.indicator('academicYear')}">↕</span></a>
                             </th>
                             <th scope="col" th:aria-sort="${sorter.ariaSort('name')}">
                                 <a class="th-sort" th:href="${sorter.url('name')}">Student
@@ -174,10 +183,6 @@
                             <th scope="col" th:aria-sort="${sorter.ariaSort('program')}">
                                 <a class="th-sort" th:href="${sorter.url('program')}">Course
                                     <span class="th-sort__icon" th:text="${sorter.indicator('program')}">↕</span></a>
-                            </th>
-                            <th scope="col" th:aria-sort="${sorter.ariaSort('academicYear')}">
-                                <a class="th-sort" th:href="${sorter.url('academicYear')}">Year
-                                    <span class="th-sort__icon" th:text="${sorter.indicator('academicYear')}">↕</span></a>
                             </th>
                             <th scope="col" th:aria-sort="${sorter.ariaSort('semester')}">
                                 <a class="th-sort" th:href="${sorter.url('semester')}">Sem
@@ -200,6 +205,7 @@
                                 <a th:href="@{/students/{id}(id=${student.id})}"
                                    th:text="${student.registrationNumber}">SR-2024-00001</a>
                             </td>
+                            <td class="mono" th:text="${student.academicYear}">2024-2025</td>
                             <td>
                                 <div class="person">
                                     <span class="avatar" th:text="${student.initials}">AR</span>
@@ -213,7 +219,6 @@
                             <td class="cell-email" th:text="${student.email}">name@students.example.edu</td>
                             <td th:text="${student.departmentName}">Bachelor of Engineering (B.E.) / B.Tech</td>
                             <td class="cell-muted" th:text="${student.programName}">Computer Engineering</td>
-                            <td class="mono" th:text="${student.academicYear}">2024-2025</td>
                             <td th:text="${student.semester}">1</td>
                             <td class="cell-muted"
                                 th:text="${student.admissionDate != null ? #temporals.format(student.admissionDate, 'dd MMM yyyy') : '—'}">
@@ -299,6 +304,30 @@
     </div>
 </div>
 
+<div class="modal fade" id="importCsv" tabindex="-1" aria-labelledby="importTitle">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content app-modal" method="post" enctype="multipart/form-data" th:action="@{/students/import}" data-loading>
+            <div class="modal-header"><h2 id="importTitle" class="modal-title">Import students</h2></div>
+            <div class="modal-body form-stack">
+                <p th:text="|Use the exported headings and UTF-8 encoding. Up to ${maxRows} rows and ${maxMb} MB.|"></p>
+                <a href="/students/import/template.csv" download>Download sample CSV template</a>
+                <details><summary>Required fields and course codes</summary>
+                    <p>Fill every column from Registration Number through Status. Dates use YYYY-MM-DD. Use Active, Inactive, Graduated or Suspended. Timestamps are ignored.</p>
+                    <p th:each="c : ${programs}" th:text="|${c.programCode} · ${c.programName} · Semesters 1–${c.semesterLimit}|"></p>
+                </details>
+                <label>CSV file<input class="form-control" type="file" name="file" th:attr="data-mb=${maxMb}" accept=".csv" required></label>
+                <div id="file-meta" hidden><span></span> <button class="btn btn-link" type="button">Remove</button></div>
+                <label>Existing students<select class="form-select" name="update">
+                    <option value="false">Skip existing records</option>
+                    <option value="true">Update existing records</option>
+                </select></label>
+                <p class="field-hint">Matches use email or registration number. No login accounts are created.</p>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Validate file</button></div>
+        </form>
+    </div>
+</div>
 <!-- Delete confirmation -->
 <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -314,7 +343,7 @@
                     <span class="mono" id="deleteStudentRegistration"></span>.
                 </p>
                 <p class="text-muted-sm mb-0">
-                    This also removes the linked login and all quiz attempts. You cannot undo this.
+                    This also removes the linked login, quiz attempts, attendance and correction history. You cannot undo this.
                 </p>
             </div>
             <div class="modal-footer">

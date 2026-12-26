@@ -59,6 +59,10 @@ public class Program {
         this.durationYears = durationYears;
     }
 
+    public int getSemesterLimit() {
+        return Math.min(8, durationYears * 2);
+    }
+
     public boolean isActive() {
         return active;
     }

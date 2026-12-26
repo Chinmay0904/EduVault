@@ -83,6 +83,8 @@
                     </dl>
                 </section>
             </div>
+            <section th:replace="~{attendance/fragments :: metric('Attendance overview','/attendance','Manage attendance')}"></section>
+            <p class="field-hint" th:text="|Your original entries across ${att.days} dates. Counts reflect subsequent corrections. Development samples are included when enabled.|"></p>
         </main>
     </div>
 </div>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Student import')}"></head>
+<body class="app-body">
+<div class="app-shell">
+    <aside th:replace="~{fragments/layout :: sidebar('students')}"></aside>
+    <div class="app-main">
+        <header th:replace="~{fragments/layout :: topbar('Student import', 'Validate records before saving')}"></header>
+        <main class="app-content">
+            <section class="card-panel">
+                <header class="card-panel__head">
+                    <div>
+                        <h2 th:text="${done ? 'Import complete' : 'Validation preview'}"></h2>
+                        <p th:text="${done ? 'Saved successfully. Invalid rows were excluded.' : 'Only valid new and updated records will be saved. Nothing has been written yet.'}"></p>
+                    </div>
+                    <a class="btn btn-outline-secondary" th:if="${preview.count('INVALID')>0}" href="/students/import/errors.csv">Download error report</a>
+                </header>
+                <div class="import-counts">
+                    <span>Total <strong th:text="${preview.rows.size()}"></strong></span>
+                    <span><span th:text="${done ? 'Imported' : 'New'}"></span> <strong th:text="${preview.count('CREATE')}"></strong></span>
+                    <span><span th:text="${done ? 'Updated' : 'To update'}"></span> <strong th:text="${preview.count('UPDATE')}"></strong></span>
+                    <span>Skipped <strong th:text="${preview.count('SKIP')}"></strong></span>
+                    <span>Invalid <strong th:text="${preview.count('INVALID')}"></strong></span>
+                </div>
+                <p class="register-note">Showing up to 30 rows with errors first. Download the report for all invalid records.</p>
+                <div class="table-responsive">
+                    <table class="table app-table">
+                        <thead><tr><th>CSV row</th><th>Registration</th><th>Student</th><th>Action</th><th>Field</th><th>Reason</th></tr></thead>
+                        <tbody><tr th:each="item : ${preview.sample()}">
+                            <td th:text="${item.number}"></td><td class="mono" th:text="${item.registration}"></td>
+                            <td th:text="${item.name}"></td><td><span th:class="${item.action.name()=='INVALID'?'low':'code-chip'}" th:text="${item.action}"></span></td>
+                            <td th:text="${item.field}"></td><td th:text="${item.message}"></td>
+                        </tr></tbody>
+                    </table>
+                </div>
+                <div class="register-note tool-row">
+                    <form method="post" th:action="@{/students/import/cancel}">
+                        <button class="btn btn-outline-secondary" th:text="${done ? 'Return to students' : 'Cancel'}"></button>
+                    </form>
+                    <form method="post" th:if="${!done and preview.count('CREATE')+preview.count('UPDATE')>0}" th:action="@{/students/import/confirm}" data-loading>
+                        <input type="hidden" name="token" th:value="${preview.token}">
+                        <button type="submit" class="btn btn-primary">Confirm import</button>
+                    </form>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

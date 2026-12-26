@@ -23,6 +23,10 @@ public interface StudentDao {
     /** Bulk insert used by the demo data seeder (JDBC batching). */
     void insertBatch(List<Student> students);
 
+    List<Student> matchImport(List<String> registrations, List<String> emails);
+
+    void updateBatch(List<Student> students);
+
     Optional<Student> findById(long id);
 
     Optional<Student> findByRegistrationNumber(String registrationNumber);

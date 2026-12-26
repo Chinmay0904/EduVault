@@ -41,6 +41,14 @@
             <span>Students</span>
         </a>
 
+        <a class="side-link" href="/attendance" title="Attendance" sec:authorize="hasRole('TEACHER')"
+           th:classappend="${active == 'attendance'} ? ' is-active'">
+            <svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill-rule="evenodd" d="M5 3H7V1H9V3H15V1H17V3H21V22H3V3ZM5 9V20H19V9ZM7 14L9 12L11 14L15 10L17 12L11 18Z"/>
+            </svg>
+            <span>Attendance</span>
+        </a>
+
         <a th:href="@{/teacher/quizzes}" class="side-link" title="Quizzes"
            sec:authorize="hasRole('TEACHER')"
            th:classappend="${active == 'quizzes'} ? ' is-active'">
@@ -66,6 +74,14 @@
                 <path d="M4 13h6V4H4v9Zm0 7h6v-5H4v5Zm10 0h6V11h-6v9Zm0-16v5h6V4h-6Z"/>
             </svg>
             <span>Dashboard</span>
+        </a>
+
+        <a class="side-link" href="/student/attendance" title="My attendance" sec:authorize="hasRole('STUDENT')"
+           th:classappend="${active == 'attendance'} ? ' is-active'">
+            <svg class="side-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill-rule="evenodd" d="M5 3H7V1H9V3H15V1H17V3H21V22H3V3ZM5 9V20H19V9ZM7 14L9 12L11 14L15 10L17 12L11 18Z"/>
+            </svg>
+            <span>My attendance</span>
         </a>
 
         <a th:href="@{/student/quizzes}" class="side-link" title="Available quizzes"
@@ -101,13 +117,14 @@
                 <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4Zm0 2c-3 0-7 1.5-7 4.5V20h14v-1.5c0-3-4-4.5-7-4.5Z"/></svg>
             </span>
             <div class="user-meta">
-                <span class="user-name" sec:authentication="name">you@campus.edu</span>
+                <span class="user-name" th:if="${session.displayName}" th:text="${session.displayName}"></span>
+                <span class="user-email" sec:authentication="name">you@campus.edu</span>
                 <span class="user-role" sec:authorize="hasRole('STUDENT')">Student</span>
                 <span class="user-role" sec:authorize="hasRole('TEACHER')">Teacher</span>
             </div>
         </div>
         <form th:action="@{/logout}" method="post" class="logout-form">
-            <button type="submit" class="logout-btn">
+            <button type="submit" class="logout-btn" aria-label="Sign out">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17v-2H4V9h6V7l5 5-5 5Zm3-13h6a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6v-2h6V6h-6V4Z"/></svg>
                 <span>Sign out</span>
             </button>

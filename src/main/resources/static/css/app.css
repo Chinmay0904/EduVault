@@ -2340,3 +2340,82 @@ main > .card-panel + .card-panel { margin-top: 20px; }
     .dashboard-grid [aria-labelledby="recentHeading"] td { padding: 12px 8px; }
     .app-table--records .person { min-width: 160px; }
 }
+
+/* A short viewport scrolls only the navigation between brand and account. */
+.sidebar { height: 100vh; height: 100dvh; padding-bottom: max(8px,env(safe-area-inset-bottom)); }
+.sidebar__brand, .sidebar__footer, .side-link { flex-shrink: 0; }
+.sidebar__nav { min-height: 0; overflow-y: auto; }
+.sidebar__footer { margin-top: auto; padding: 12px 0 0; gap: 4px; }
+.user-email { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logout-btn { justify-content: flex-start; }
+.table-responsive { scroll-padding-right: 144px; }
+.app-table--records :is(th,td):nth-child(2) { min-width: 132px; white-space: nowrap; }
+.app-table--records tr > :last-child { position: sticky; z-index: 1; right: 0; background: var(--card); box-shadow: -1px 0 var(--border); }
+.app-table--records thead tr > :last-child { background: var(--surface); }
+.app-table--records td.cell-email { min-width: 216px; max-width: 260px; overflow-wrap: anywhere; white-space: normal; }
+.app-table--records td:nth-child(5), .app-table--records td:nth-child(6) { white-space: normal; min-width: 150px; }
+.page-heading__actions { flex-wrap: wrap; }
+.attendance-tabs, .tool-row, .import-counts { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.attendance-tabs { border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+.attendance-tabs a { padding: 12px 8px; font-weight: 500; color: var(--muted); }
+.attendance-tabs .current { color: var(--primary); border-bottom: 3px solid var(--primary); }
+.register-filters, main > form.card-panel.register-filters {
+    display: grid; grid-template-columns: repeat(auto-fit,minmax(min(178px,100%),1fr));
+    max-width: none; align-items: end; gap: 16px; margin-bottom: 20px; padding: 20px;
+}
+.register-filters label, .form-stack label { font-size: 14px; font-weight: 500; min-width: 0; }
+.register-filters :is(input,select), .form-stack :is(input,select,textarea) { margin-top: 6px; font-size: 14px; }
+.register-note { padding: 16px 20px; font-size: 14px; color: var(--muted); }
+.register-note:empty { display: none; }
+.segments { display: flex; gap: 4px; }
+.segments label { cursor: pointer; position: relative; }
+.segments input { position: absolute; opacity: 0; }
+.segments span { display: block; padding: 8px 10px; border: 1px solid var(--strong); border-radius: 6px; color: var(--secondary); }
+.segments :focus-visible + span { outline: 3px solid var(--accent); }
+.segments :checked + span { background: var(--primary); color: var(--card); border-color: var(--primary); font-weight: 600; }
+.segments [value=ABSENT]:checked + span { background: var(--danger); border-color: var(--danger); }
+.save-state { display: block; margin-top: 4px; color: var(--muted); }
+.remark { min-width: 150px; font-size: 14px; }
+tr.modified td { background: var(--accent-soft); }
+.roll-save { justify-content: space-between; border-top: 1px solid var(--border); }
+.attendance-card { display: grid; gap: 12px; padding: 20px; margin-block: 16px; }
+.dashboard-side .attendance-card, .detail-grid .attendance-card { margin: 0; }
+.attendance-card .tool-row { justify-content: space-between; }
+.attendance-card h2 { font-size: 19px; }
+.attendance-card strong { font-size: 18px; color: var(--primary); }
+.attendance-card progress { width: 100%; accent-color: var(--primary); height: 10px; }
+.attendance-card p, .attendance-card a { font-size: 14px; color: var(--muted); }
+.attendance-card a { color: var(--primary); font-weight: 600; }
+.low { background: var(--warning-soft); color: var(--warning); padding: 4px 8px; border-radius: 6px; font-size: 13px; }
+.import-counts { padding: 20px; gap: 24px; background: var(--surface); }
+.import-counts strong { font: 600 20px var(--mono); margin-left: 8px; }
+.form-stack { display: flex; flex-direction: column; gap: 16px; font-size: 14px; }
+@media (max-height: 520px) {
+    .sidebar { padding-top: 8px; }
+    .sidebar__brand { margin: 0; padding-bottom: 8px; }
+    .sidebar__footer { padding-top: 4px; }
+}
+@media (max-width: 700px) {
+    .attendance-tabs { gap: 0; font-size: 13px; }
+    .attendance-tabs a { padding-inline: 4px; }
+    #roll:has(.segments) tbody, #roll:has(.segments) tr, #roll:has(.segments) td { display: block; }
+    #roll:has(.segments) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(100%); }
+    #roll:has(.segments) td { padding: 4px 12px; border: none; }
+    #roll:has(.segments) tr { padding-block: 12px; border-top: 1px solid var(--border); }
+    .segments { flex-wrap: wrap; }
+    .segments span { padding: 10px 6px; font-size: 13px; }
+    .app-table--records tr > :last-child { padding-inline: 4px; }
+}
+
+@media (max-width: 540px) {
+    .app-table--records tr > :last-child .row-actions { flex-direction: column; gap: 2px; }
+    .app-table--records tr > :last-child .icon-btn { width: 30px; height: 30px; }
+    .app-table--records tr > :last-child { padding-inline: 6px; }
+    .app-table--records :is(th,td):nth-child(2) { min-width: 104px; padding-inline: 8px; }
+    .table-responsive { scroll-padding-right: 68px; }
+}
+
+@media (max-width: 375px) {
+    .app-table--records tr > :first-child { padding-inline: 4px; }
+    .app-table--records tr > :nth-child(2) { min-width: 96px; padding-inline: 4px; }
+}

@@ -4,7 +4,7 @@ Use these answers as a starting point. Practise explaining one request from the 
 
 ### 1. What is EduVault?
 
-EduVault is a college application for student records and timed assessments. Teachers manage records and quizzes. Students manage their contact details and see their released results.
+EduVault is a college application for student records, attendance and timed assessments. Teachers import class lists, mark attendance and review quizzes. Students correct academic details and see their own attendance and released results.
 
 ### 2. Why did you build it?
 
@@ -101,6 +101,88 @@ A result page hid individual scores while a separate average still included unre
 ### 25. What would you improve next?
 
 I would add a grade-change history that records who changed each mark and why. I would also evaluate verified email ownership for account linking and broader font support for PDF reports. These are future improvements.
+
+## Import, academic profiles and attendance
+
+### 26. How does a CSV become student records?
+
+A teacher downloads a template and uploads a UTF-8 file. `StudentImportService.preview` plans each row. Confirm checks the plan again before writing. Cancel discards it.
+
+### 27. Why use Apache Commons CSV?
+
+An address like "42 Garden Lane, Unit 2" contains a comma. Splitting the line at every comma would shift the city into the wrong column. A CSV parser understands quotes and embedded line breaks.
+
+### 28. How do you avoid duplicates?
+
+I match the registration number or the email, ignoring email case. Skip is the default. Update is explicit. If the two fields point to different students, the row is invalid even in Update mode.
+
+### 29. What does JDBC batching do?
+
+It sends a group of similar statements together. This reduces calls to the database. The import service processes inserts and updates in groups of up to 250.
+
+### 30. How do teachers fix invalid rows?
+
+The preview shows errors first. The downloadable CSV gives a row number, field and reason. Teachers can confirm eligible rows and then correct and reupload the rejected ones.
+
+### 31. What happens when a teacher marks attendance?
+
+`AttendanceService.save` checks the role, date, roster and status. Bulk buttons change the current page. Saving writes changed rows and leaves untouched students unmarked.
+
+### 32. What counts toward attendance?
+
+`AttendanceStats` divides present plus late by present plus late plus absent. Multiply by 100. One late and one absent give 50%, even with an excused day. Without counted days, the page explains why there is no rate.
+
+### 33. Why is the unique key made of two columns?
+
+A student can attend on many dates. Many students can attend on one date. Only the pair of student ID and date must be unique.
+
+### 34. What if two teachers mark the same new entry?
+
+PostgreSQL accepts one insert. The other affects zero rows. `AttendanceDao.batch` detects that and the save rolls back, so the second teacher can reload.
+
+### 35. How do old reports survive a course change?
+
+Each entry stores its course and semester. Summary filters use these saved values. For a new backdated entry, the system checks later corrections for the previous course and labels uncertain values as estimates.
+
+### 36. How can students correct a profile?
+
+`AcademicService.correct` locks the linked student record. It checks that the course is active, belongs to the current degree and allows the requested semester. A real change adds a history entry.
+
+### 37. Can someone edit another student's course by changing the form?
+
+The service finds the student ID from the signed-in account. The correction form accepts a course, semester and optional reason. It gives no control over the target student or role.
+
+### 38. What is an audit trail?
+
+It explains who changed what and when. For example, `attendance_changes` keeps the original and revised status and remarks, plus the teacher and time.
+
+### 39. Why put a correction in a transaction?
+
+A profile change and its audit entry should succeed together. If the history insert fails, the profile update must also roll back.
+
+### 40. What changed in Flyway V9?
+
+It adds `attendance_records`, `attendance_changes` and `academic_changes` with their constraints and indexes. Flyway records the migration so a restart skips it.
+
+### 41. How does pagination help?
+
+The database selects a page using LIMIT and OFFSET. The browser only renders that page. A stable tie-breaker keeps students with identical names in a predictable order.
+
+### 42. How do you handle thousands of students?
+
+SQL filters the directory. Import looks up groups of identifiers and checks them in memory. Limits on file size and row count bound each preview. Larger files need splitting.
+
+### 43. What if two people correct an existing attendance entry?
+
+Each entry has a version. Saving checks that version and increments it. A stale version stops the second save so it cannot overwrite the first teacher's correction.
+
+### 44. How do you verify these workflows?
+
+`AttendanceStatsTest` checks the formula. `AttendanceIntegrationTest` and `StudentImportIntegrationTest` exercise PostgreSQL. In a browser, I check that the same percentage appears in the teacher report and student view.
+
+### 45. What would you add next?
+
+I would keep enrollment history for all administrative edits and imports. That would reduce estimates when teachers enter attendance for earlier dates.
 
 ## Discussing AI assistance
 

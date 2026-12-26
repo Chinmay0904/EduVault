@@ -11,8 +11,11 @@ import com.studentrecords.model.StudentStatus;
 import com.studentrecords.service.CsvExportService;
 import com.studentrecords.service.PdfExportService;
 import com.studentrecords.service.QuizService;
+import com.studentrecords.service.AcademicService;
+import com.studentrecords.service.AttendanceService;
 import com.studentrecords.service.ReferenceDataService;
 import com.studentrecords.service.StudentService;
+import com.studentrecords.service.StudentImportService;
 import com.studentrecords.util.PageLinks;
 import com.studentrecords.util.TableSorter;
 import jakarta.servlet.http.HttpServletResponse;
@@ -58,11 +61,19 @@ public class StudentController {
     private final QuizService quizService;
     private final PdfExportService pdfExportService;
 
+    private final AttendanceService attendance;
+
+    private final AcademicService academic;
+    private final StudentImportService imports;
+
     public StudentController(StudentService studentService,
                              ReferenceDataService referenceDataService,
                              CsvExportService csvExportService,
                              QuizService quizService,
-                             PdfExportService pdfExportService) {
+                             PdfExportService pdfExportService, AttendanceService attendance, AcademicService academic, StudentImportService imports) {
+        this.imports = imports;
+        this.academic = academic;
+        this.attendance = attendance;
         this.studentService = studentService;
         this.referenceDataService = referenceDataService;
         this.csvExportService = csvExportService;
@@ -78,6 +89,8 @@ public class StudentController {
 
     @GetMapping
     public String list(@ModelAttribute("filter") StudentFilter filter, Model model) {
+        model.addAttribute("maxMb", imports.maxMb());
+        model.addAttribute("maxRows", imports.maxRows());
         PageResult<Student> page = studentService.search(filter);
         model.addAttribute("page", page);
         model.addAttribute("sorter", new TableSorter(filter.toQueryParams(), filter.getSort(), filter.getDirection()));
@@ -137,6 +150,9 @@ public class StudentController {
     @GetMapping("/{id}")
     public String view(@PathVariable long id, Model model) {
         model.addAttribute("student", studentService.requireStudent(id));
+        model.addAttribute("att", attendance.overall(id));
+        model.addAttribute("recentDays", attendance.history(id,null,"",5,0));
+        model.addAttribute("corrections", academic.history(id));
         model.addAttribute("performance", quizService.teacherPerformance(id));
         return "students/view";
     }

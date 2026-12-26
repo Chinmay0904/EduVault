@@ -1,5 +1,6 @@
 package com.studentrecords.security;
 
+import com.studentrecords.dao.UserDao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -17,10 +18,16 @@ public class RoleBasedAuthenticationSuccessHandler extends SimpleUrlAuthenticati
     private static final String STUDENT_HOME = "/student/dashboard";
     private static final String STAFF_HOME = "/dashboard";
 
+    private final UserDao users;
+
+    public RoleBasedAuthenticationSuccessHandler(UserDao users) { this.users = users; }
+
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request,
                                         HttpServletResponse response,
                                         Authentication authentication) throws IOException, ServletException {
+        users.findByEmail(authentication.getName()).ifPresent(user ->
+                request.getSession().setAttribute("displayName",user.getFullName()));
         boolean student = authentication.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .anyMatch("ROLE_STUDENT"::equals);

@@ -1,0 +1,24 @@
+<html xmlns:th="http://www.thymeleaf.org">
+<section th:fragment="metric(title, link, action)" class="card-panel attendance-card">
+    <div class="tool-row">
+        <h2 th:text="${title}"></h2>
+        <a th:unless="${#strings.isEmpty(link)}" th:href="${link}" th:text="${action}"></a>
+    </div>
+    <strong th:text="${att.display()}"></strong>
+    <progress th:if="${att.counted()>0}" max="100" th:value="${att.rate()}" aria-label="Attendance percentage"></progress>
+    <span class="low" th:if="${att.below()}" th:text="|Below ${att.threshold}% attendance threshold.|"></span>
+    <p th:text="|${att.entries()} marked · ${att.counted()} counted · ${att.present} present · ${att.absent} absent · ${att.late} late · ${att.excused} excused|"></p>
+</section>
+<div class="table-responsive" th:fragment="log(items)">
+    <p class="register-note" th:if="${items.empty}">No matching daily entries.</p>
+    <table th:unless="${items.empty}" class="table app-table mb-0">
+        <thead><tr><th>Date</th><th>Status</th><th>Course</th><th>Semester</th><th>Remarks</th></tr></thead>
+        <tbody><tr th:each="d : ${items}">
+            <td class="mono" th:text="${d.attendance_date}"></td>
+            <td><span class="status-pill" th:classappend="${d.status=='ABSENT' ? 'status-suspended' : 'status-active'}" th:text="${d.status}"></span></td>
+            <td><span th:text="${d.course_code}"></span> <small th:if="${d.snapshot_source=='ESTIMATED'}">Estimated</small></td>
+            <td th:text="${d.semester}"></td><td th:text="${d.remarks ?: '—'}"></td>
+        </tr></tbody>
+    </table>
+</div>
+</html>

@@ -217,3 +217,68 @@ if (location.pathname === '/students') {
         document.querySelectorAll('main a[href="/students"]').forEach(link => link.search = query);
     }
 }
+
+const picker = document.querySelector('#importCsv input[type=file]');
+if (picker) {
+    const meta = document.querySelector('#file-meta');
+    picker.onchange = () => {
+        const file = picker.files[0];
+        picker.setCustomValidity(file && file.size > Number(picker.dataset.mb) * 1024 * 1024
+            ? 'Select a CSV up to ' + picker.dataset.mb + ' MB.' : '');
+        if (!picker.validity.valid && file) picker.reportValidity();
+        meta.hidden = !file;
+        if (file) meta.querySelector('span').textContent = file.name + ' · ' + Math.ceil(file.size / 1024) + ' KB';
+    };
+    meta.querySelector('button').onclick = () => {
+        picker.value = '';
+        picker.onchange();
+        picker.focus();
+    };
+}
+const course = document.querySelector('#course-choice');
+if (course) {
+    course.onchange = () => {
+        const limit = Number(course.selectedOptions[0]?.dataset.limit || 0);
+        const semester = course.form.elements.semester;
+        for (const option of semester.options) option.disabled = Number(option.value) > limit;
+        if (Number(semester.value) > limit) semester.value = '';
+    };
+    course.onchange();
+}
+const roll = document.querySelector('#roll:has(.segments)');
+if (roll) {
+    const rows = [...roll.querySelectorAll('tbody tr')];
+    function dirty(row) {
+        const group = row.querySelector('.segments');
+        const choice = group.querySelector(':checked')?.value || '';
+        const note = row.querySelector('.remark');
+        const changed = choice !== (group.dataset.original || '') || note.value !== (note.dataset.original || '');
+        row.classList.toggle('modified', changed);
+        row.querySelector('.save-state').textContent = changed ? 'Unsaved' : choice ? 'Saved' : 'Unmarked';
+        return changed;
+    }
+    function refresh() {
+        const count = rows.filter(dirty).length;
+        document.querySelector('#dirty').textContent = count ? count + ' unsaved changes' : 'Unmarked students are not counted.';
+        window.onbeforeunload = count ? e => { e.preventDefault(); e.returnValue = true; } : null;
+    }
+    roll.oninput = refresh;
+    roll.onsubmit = () => { window.onbeforeunload = null; };
+    roll.querySelectorAll('[data-bulk]').forEach(button => {
+        button.onclick = () => {
+            if (rows.some(row => row.querySelector(':checked')) && !confirm('Replace the selected statuses on this page?')) return;
+            rows.forEach(row => row.querySelector('input[value="' + button.dataset.bulk + '"][type=radio]').checked = true);
+            refresh();
+        };
+    });
+    roll.querySelector('#clear-roll').onclick = () => {
+        if (roll.dataset.retry === 'true') {
+            window.onbeforeunload = null;
+            location.assign(roll.action);
+            return;
+        }
+        roll.reset();
+        refresh();
+    };
+    refresh();
+}

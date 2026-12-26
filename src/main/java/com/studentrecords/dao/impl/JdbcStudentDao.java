@@ -160,6 +160,22 @@ public class JdbcStudentDao implements StudentDao {
     }
 
     @Override
+    public List<Student> matchImport(List<String> registrations, List<String> emails) {
+        return jdbc.query("SELECT " + SELECT_COLUMNS + FROM_JOIN
+                + " WHERE s.registration_number IN (:regs) OR lower(s.email) IN (:emails)",
+                new MapSqlParameterSource("regs", registrations).addValue("emails",emails), STUDENT_ROW_MAPPER);
+    }
+
+    @Override
+    public void updateBatch(List<Student> students) {
+        SqlParameterSource[] batch = students.stream().map(s -> paramsFor(s).addValue("id",s.getId()))
+                .toArray(SqlParameterSource[]::new);
+        for (int count : jdbc.batchUpdate(UPDATE_SQL,batch)) {
+            if (count != 1) throw new org.springframework.dao.OptimisticLockingFailureException("Student changed");
+        }
+    }
+
+    @Override
     public Optional<Student> findById(long id) {
         List<Student> rows = jdbc.query(
                 "SELECT " + SELECT_COLUMNS + FROM_JOIN + " WHERE s.id = :id",

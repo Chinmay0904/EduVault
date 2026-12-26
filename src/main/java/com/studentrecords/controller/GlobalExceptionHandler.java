@@ -87,6 +87,19 @@ public class GlobalExceptionHandler {
                 "This page does not exist.", "Check the address or return to your dashboard.");
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public Object oversized(HttpServletRequest request) {
+        return render(request,HttpStatus.PAYLOAD_TOO_LARGE,"CSV too large","This upload exceeds the configured limit.",
+                "Split the CSV into smaller files and keep the headings in each file.");
+    }
+
+    // A client navigating away can close a font or file stream after the headers were sent.
+    @ExceptionHandler(org.apache.catalina.connector.ClientAbortException.class)
+    public void disconnected(org.apache.catalina.connector.ClientAbortException ex,
+                             jakarta.servlet.http.HttpServletResponse response) {
+        log.debug("Client closed a download");
+    }
+
     @ExceptionHandler(Exception.class)
     public Object handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unexpected error while handling {}", request.getRequestURI(), ex);

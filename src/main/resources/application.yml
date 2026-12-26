@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: ${IMPORT_REQUEST_MB:6}MB
+      max-request-size: ${IMPORT_REQUEST_MB:6}MB
   application:
     name: student-records-engine
   profiles:
@@ -58,6 +62,10 @@ management:
       show-details: never
 
 app:
+  attendance:
+    zone: ${ATTENDANCE_ZONE:Asia/Kolkata}
+    threshold: ${ATTENDANCE_THRESHOLD:75}
+  import-max-rows: ${IMPORT_MAX_ROWS:10000}
   admin:
     email: ${ADMIN_EMAIL:admin@campus.edu}
     # Intentionally empty: production must supply ADMIN_PASSWORD explicitly.

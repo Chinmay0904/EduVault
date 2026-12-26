@@ -89,7 +89,7 @@
                     <header class="card-panel__head">
                         <div>
                             <h2 id="academicHeading">Academic record</h2>
-                            <p>Maintained by the registrar's office</p>
+                            <p>Your degree and academic status are maintained by the institution. You can correct your course and semester here.</p>
                         </div>
                     </header>
                     <dl class="detail-list">
@@ -132,6 +132,7 @@
                             </dd>
                         </div>
                     </dl>
+                    <button class="btn btn-outline-secondary m-3" data-bs-toggle="modal" data-bs-target="#academic">Edit course &amp; semester</button>
                 </section>
 
                 <section class="card-panel" aria-labelledby="performanceHeading">
@@ -194,6 +195,7 @@
                     <p class="field-hint" th:if="${attempts.isEmpty()}">No quiz attempts yet.</p>
                 </section>
 
+                <section th:replace="~{attendance/fragments :: metric('Overall attendance','/student/attendance','View log')}"></section>
                 <section class="card-panel" aria-labelledby="accountHeading">
                     <header class="card-panel__head">
                         <div>
@@ -227,6 +229,26 @@
     </div>
 </div>
 
+<div class="modal fade" id="academic" tabindex="-1" aria-labelledby="academicTitle">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <form class="modal-content app-modal" method="post" th:action="@{/student/academic}" data-loading>
+            <div class="modal-header"><h2 class="modal-title" id="academicTitle">Edit course &amp; semester</h2></div>
+            <div class="modal-body form-stack">
+                <label>Course<select name="programId" class="form-select" required id="course-choice">
+                    <option th:each="c : ${courses}" th:value="${c.id}" th:attr="data-limit=${c.semesterLimit}"
+                            th:selected="${c.id==student.programId}" th:text="|${c.programName} · ${c.programCode}|"></option>
+                </select></label>
+                <label>Semester<select name="semester" class="form-select" required>
+                    <option th:each="n : ${#numbers.sequence(1,maxSemester)}" th:selected="${n==student.semester}" th:text="${n}"></option>
+                </select></label>
+                <label>Reason (optional)<textarea name="reason" maxlength="200" class="form-control" placeholder="Entered the wrong semester during registration."></textarea></label>
+                <p class="field-hint">Teachers can review this correction. Previous attendance stays unchanged.</p>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" type="submit">Save changes</button></div>
+        </form>
+    </div>
+</div>
 <div th:replace="~{fragments/layout :: flash}"></div>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>

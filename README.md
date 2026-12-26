@@ -1,39 +1,33 @@
 # EduVault
 
-EduVault is a Java web application where teachers manage student records and quizzes, and students track their academic progress.
+EduVault helps teachers manage student records, attendance and assessments while students follow their own progress.
 
 ## 1. Problem Statement
 
-A college may keep contact details in spreadsheets, attendance lists in folders and quiz scores in separate files. Finding a student takes time. Copies can disagree. Teachers also spend time matching submissions to students and sharing results privately. EduVault links each attempt to a student record and gives each person a separate sign-in.
+When a college keeps a class list, daily registers and quiz scores in separate files, even a simple report requires matching names across sheets. A course correction can accidentally change an old report. Sharing a spreadsheet also risks showing classmates each other's marks.
 
 ## 2. Project Purpose
 
-**Teachers**
+EduVault connects each academic profile to attendance and quiz results. Teachers can import a class from CSV, review analytics and export reports. Students sign in to see their own history.
 
-- Add, find, edit and delete student records. Export matching rows for reports.
-- Write timed quizzes, review automatic grades, adjust marks and release feedback.
+<img src="docs/screenshots/dashboard.jpg" alt="Teacher dashboard with daily attendance" width="560">
 
-**Students**
+[Application screenshots](docs/screenshots/) · [Interview questions](docs/INTERVIEW_PREP.md)
 
-- Register, check academic details and update contact information.
-- Take available quizzes and view their own released results.
+## 3. Main Features
 
-![Teacher dashboard](docs/screenshots/dashboard.jpg)
+**Teachers** can add, edit and delete students, filter the directory, export CSV or PDF, mark a page of attendance, correct entries and download summaries. They can also publish quizzes, review grades and release feedback.
 
-[More screens](docs/screenshots/) · [Interview questions](docs/INTERVIEW_PREP.md)
+**Students** can register, update contact details, correct their course or semester, filter attendance by month and status, take timed quizzes and see released results.
 
-## 3. How It Works
+## 4. How the Project Works
 
-A teacher can add a student before the student creates a login. A student can also sign up independently.
+- **Records** — Sign in → add a student or upload CSV → check fields → save to PostgreSQL → search or edit.
+- **Attendance** — Choose a date → mark students → save → students see daily entries and their calculated percentage.
+- **Corrections** — Open My profile → choose a course or semester → validate → save the change and its history.
+- **Quizzes** — Create → publish → attempt → review → release → view results.
 
-```mermaid
-flowchart LR
-  A[Teacher signs in] --> B[Add student] --> C[Save record] --> D[Find or update] --> E[Export]
-  F[Create quiz] --> G[Publish] --> H[Student attempts] --> I[Review] --> J[Release] --> K[View result]
-  L[Register] --> M[Create or link student ID] --> N[Save account] --> O[Student dashboard]
-```
-
-## 4. Technology Stack
+## 5. Technology Stack
 
 | Technology | Why it is used |
 |---|---|
@@ -44,26 +38,26 @@ flowchart LR
 | PostgreSQL 16 | Stores linked records |
 | Flyway | Applies database changes in order |
 | Thymeleaf, Bootstrap, CSS and JavaScript | Build interactive HTML pages |
+| Apache Commons CSV | Parses quoted fields and multiline addresses |
 | OpenPDF | Produces printable reports |
 | Maven and Docker Compose | Build and run the application |
 
-## 5. Architecture
+## 6. Architecture
 
-Browser → Controller → Service → DAO → Database
+Browser → Controller → Service → DAO → PostgreSQL
 
-When a teacher searches, `StudentController` receives the filters. `StudentService` checks them. A DAO is a class or interface responsible for database operations. Here, `JdbcStudentDao` asks PostgreSQL for matching rows and a count. Thymeleaf turns the result into an HTML table.
+When a teacher clicks Save, `AttendanceController` receives the form. `AttendanceService` checks the date and compares submissions with the filtered roster. A data access object (DAO) runs SQL. Here, `AttendanceDao` writes changed rows together. If another teacher saved a conflicting change, the transaction rolls back and the teacher can reload.
 
-## 6. Important Project Logic
+## 7. Important Business Logic
 
-- **Login** uses BCrypt password hashes. Spring Security checks the role on each protected route. Teachers start at `/dashboard` and students at `/student/dashboard`.
-- **Registration** checks email and date of birth before linking an existing student. For a new record, a PostgreSQL sequence supplies the number in `STU-YYYY-####`. A transaction makes the record and login succeed or fail together.
-- **CRUD** means Create, Read, Update and Delete. Student forms check required fields, dates and the course's degree. Deleting a student also removes their login and attempts.
-- **Search** combines text and academic filters. Only approved columns can control sorting. Pagination means displaying a limited number of rows per page. SQL uses a second sort key, the record ID, to break ties.
-- **Timing** starts when a student begins. Refreshing restores saved choices and keeps the same deadline. After a 60-second submission grace period, only saved choices count.
-- **Grading** compares each selection with the answer key. Teachers can adjust marks within each question's limit. Release makes scores and feedback visible for that quiz.
-- **Exports** use the current filters across pages. CSV is for spreadsheets and PDF is for printing. The default limit is 20,000 student rows.
+- **Accounts** use Spring Security roles and BCrypt. Registration checks email and birth date to link an existing record. For new registrations, a database sequence supplies the number in `STU-YYYY-####`.
+- **Import** starts in Students → Import CSV. Replace the example row and keep all 18 headings. Use UTF-8 and YYYY-MM-DD dates. Defaults allow 5 MB and 10,000 rows. Preview checks the file without saving. Existing registrations or emails are skipped unless you choose Update. Conflicting identities and invalid rows appear in a downloadable report. Confirm saves eligible rows after another check. Import creates no logins.
+- **Attendance** allows one record per student per date. The percentage is `100 × (present + late) / (present + late + absent)`. Three present, one late and one absent give 80%. Excused and unmarked days have no effect. With no counted days, there is no percentage. The warning threshold defaults to 75%.
+- **History** keeps old and new academic values. Existing attendance retains its original course and semester. Backdated entries are labelled estimated when correction history cannot establish prior enrollment.
+- **Search** uses filters and approved sort columns. PostgreSQL returns one page at a time. Exports span matching pages up to the configured limit.
+- **Quizzes** restore saved choices after refresh. The server grades answers against the key. Teachers can adjust marks within question limits before releasing results.
 
-## 7. Database
+## 8. Database
 
 | Table | What it stores |
 |---|---|
@@ -73,13 +67,16 @@ When a teacher searches, `StudentController` receives the filters. `StudentServi
 | quizzes, quiz_questions | Settings, questions, choices and keys |
 | quiz_attempts | One attempt per student and quiz |
 | quiz_drafts, quiz_answers | Saved choices and final graded answers |
+| academic_changes | Student corrections, reasons and timestamps |
+| attendance_records | Daily status, remarks, enrollment and version |
+| attendance_changes | Previous and revised entries with editor and time |
 
-## 8. How to Run the Project
+## 9. How to Run
 
 Install Git and Docker Desktop with Linux containers. For a fresh checkout in PowerShell, run
 
 ```powershell
-git clone -b feat/eduvault-professional-redesign https://github.com/Chinmay0904/EduVault.git
+git clone -b feat/attendance-csv-import-profile-updates https://github.com/Chinmay0904/EduVault.git
 Set-Location EduVault
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
@@ -92,13 +89,15 @@ docker compose up --build -d
 docker compose ps
 ```
 
+Flyway upgrades existing databases automatically at startup. Keep the existing volume and back it up before upgrading. No manual SQL is needed.
+
 Open [EduVault](http://127.0.0.1:8080) using your chosen app port. Sign in with the first teacher account or choose **Create an account** for students. Changing the environment later does not reset existing passwords.
 
 ```powershell
 docker compose stop
 ```
 
-Alternatively install JDK 21, start only the database and run Maven. This example assumes the sample database name and user.
+Alternatively install JDK 21, start only the database and run Maven. Use PowerShell 7 and the sample database name, port and user. Adjust these values to match your configuration.
 
 ```powershell
 docker compose up -d db
@@ -110,9 +109,9 @@ $env:ADMIN_PASSWORD=Read-Host 'Teacher password' -MaskInput
 .\mvnw.cmd spring-boot:run
 ```
 
-Use PowerShell 7 for masked input. Press Ctrl+C to stop Maven.
+Press Ctrl+C to stop Maven.
 
-## 9. How to Test
+### Tests
 
 Unit tests check rules in isolation. Integration tests run real SQL. With Docker running, Testcontainers creates a disposable database. Alternatively set `TEST_DB_URL`, `TEST_DB_USER` and `TEST_DB_PASSWORD` for a **dedicated empty test database**. Tests delete rows.
 
@@ -122,26 +121,23 @@ Unit tests check rules in isolation. Integration tests run real SQL. With Docker
 .\mvnw.cmd test -Pperf "-Dtest=StudentSearchBenchmarkTest"
 ```
 
-## 10. How to Explain This Project in an Interview
+## 10. Interview Introduction
 
-“I built EduVault to bring student records and assessments into one college application. I used Java and Spring Boot for the backend, PostgreSQL for storage and Thymeleaf for the pages. Teachers can manage records, combine filters and export reports. I wrote the SQL using JDBC so I could understand how searches and pagination work. Students can register and take a timed quiz. The server stores their deadline and grades their answers. A teacher reviews the submission and decides when to release the result. Spring Security separates teacher and student access, and the application checks who owns each attempt.”
+“I built EduVault because keeping student lists, registers and assessments in different files makes reports hard to check. I used Java and Spring Boot for the backend and Thymeleaf for the pages. Teachers can import a CSV, check duplicates before saving and search for a student. They can also mark attendance and review quiz answers before releasing results. Students see their own progress. One design decision was to store the course and semester with each attendance entry. That way, changing a profile preserves earlier reports. Controllers handle requests, services check the rules and JDBC data access classes work with PostgreSQL.”
 
 ## 11. One-Minute Revision
 
 | Topic | Answer |
 |---|---|
-| Project | EduVault |
-| Problem | Scattered records and manual grading |
-| Purpose | Manage students and assessments together |
-| Language | Java 21 |
-| Backend | Spring Boot, MVC and JDBC |
-| Frontend | Thymeleaf, CSS and JavaScript |
+| Purpose | Keep records, attendance and assessments together |
+| Backend | Java 21, Spring Boot and JDBC |
+| Frontend | Thymeleaf, Bootstrap and JavaScript |
 | Database | PostgreSQL with Flyway |
 | Architecture | Controller → Service → DAO |
 | Authentication | Spring Security and BCrypt |
-| CRUD | Create, read, update, delete |
-| Search | Bound SQL values and approved sorts |
-| Pagination | LIMIT and OFFSET |
-| Quiz | Create → Publish → Attempt → Review |
-| Result | Teacher releases scores |
-| Start | docker compose up --build -d |
+| CSV import | Validate → preview → skip or update → confirm |
+| Attendance | One entry per student per day |
+| Formula | (Present + Late) ÷ counted days × 100 |
+| Student management | Add, find, edit, delete and export |
+| Quiz | Publish → attempt → grade → review → release |
+| Startup | `docker compose up --build -d` |
